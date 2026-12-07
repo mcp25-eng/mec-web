@@ -119,10 +119,18 @@ const icon = {
   feather: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-8 0-13 5-13 12v4M20 4c0 8-5 13-12 13M7 20l6-6"/></svg>',
 };
 
+const socialName = {
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  facebook: 'Facebook',
+  x: 'X',
+  telegram: 'Telegram',
+};
 const socialLinks = () =>
   Object.entries(site.social)
     .filter(([, u]) => u)
-    .map(([k, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${esc(k[0].toUpperCase() + k.slice(1))}</a>`)
+    .map(([k, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${esc(socialName[k] || k[0].toUpperCase() + k.slice(1))}</a>`)
     .join('');
 
 function header(current) {
@@ -130,7 +138,7 @@ function header(current) {
 <a class="skip" href="#icerik">İçeriğe geç</a>
 <div class="topbar"><div class="wrap topbar-in">
   <span class="topbar-slogan">${esc(site.slogan)}</span>
-  <span class="topbar-links"><a href="/iletisim/">İletişim</a>${Object.entries(site.social).filter(([, u]) => u).map(([k, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${esc(k[0].toUpperCase() + k.slice(1))}</a>`).join('')}<button type="button" id="theme-btn" class="theme-icon" aria-label="Koyu temayı aç/kapat" title="Koyu / Açık tema" aria-pressed="false"><svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></span>
+  <span class="topbar-links"><a href="/baglantilar/">Bağlantılar</a><a href="/iletisim/">İletişim</a>${Object.entries(site.social).filter(([, u]) => u).map(([k, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${esc(socialName[k] || k[0].toUpperCase() + k.slice(1))}</a>`).join('')}<button type="button" id="theme-btn" class="theme-icon" aria-label="Koyu temayı aç/kapat" title="Koyu / Açık tema" aria-pressed="false"><svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></span>
 </div></div>
 <header class="site-header">
   <div class="wrap header-in">
@@ -1213,8 +1221,76 @@ simplePage({
 <p>Görüş, öneri, düzeltme ve işbirliği talepleriniz için bize e-posta ile ulaşabilirsiniz:</p>
 <p class="contact-mail"><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>
 <p>Mesajlarınıza en kısa sürede dönüş yapmaya çalışıyoruz. Bir içerikte hata veya eksiklik gördüyseniz, sayfanın adresiyle birlikte bildirmeniz bizim için çok değerlidir.</p>
+<p>Tüm sosyal medya hesaplarımız için: <a href="/baglantilar/">Bağlantılar</a></p>
 <div class="social">${socialLinks() || '<p class="muted">Sosyal medya hesaplarımız yakında burada olacak.</p>'}</div>`,
 });
+
+// ---- QR kartvizit hub: /baglantilar/
+{
+  const p = '/baglantilar/';
+  const crumbs = [['/', 'Anasayfa'], [p, 'Bağlantılar']];
+  const socialLabels = {
+    youtube: ['YouTube', '@MecMecra'],
+    instagram: ['Instagram', '@mecmecra'],
+    tiktok: ['TikTok', '@mecmecra'],
+    facebook: ['Facebook', 'Mec Mecra'],
+    x: ['X', '@mec_mecra'],
+    telegram: ['Telegram', 'Telegram'],
+  };
+  const linkItems = [
+    ...Object.entries(site.social)
+      .filter(([, u]) => u)
+      .map(([k, u]) => {
+        const [name, handle] = socialLabels[k] || [k[0].toUpperCase() + k.slice(1), k];
+        return { key: k, name, handle, url: u };
+      }),
+    { key: 'web', name: 'Web Sitesi', handle: 'mecmedya.org', url: site.url + '/' },
+  ];
+  const cards = linkItems
+    .map(
+      (item) => `<a class="hub-link hub-${esc(item.key)}" href="${esc(item.url)}" target="_blank" rel="noopener me">
+  <span class="hub-icon" aria-hidden="true"></span>
+  <span class="hub-meta"><strong>${esc(item.name)}</strong><small>${esc(item.handle)}</small></span>
+  <span class="hub-chev" aria-hidden="true">›</span>
+</a>`
+    )
+    .join('');
+  const body = `
+<div class="wrap page-head">${breadcrumbHtml(crumbs)}
+  <h1>Bağlantılar</h1>
+  <p class="lead">${esc(site.name)} Mecra — ${esc(site.slogan)}. Aşağıdan istediğiniz platforma geçebilirsiniz.</p>
+</div>
+<div class="wrap section">
+  <div class="hub-panel">
+    <div class="hub-brand">
+      <img src="/img/logo-192.png" width="88" height="88" alt="${esc(site.name)} logosu">
+      <div><strong>${esc(site.name)} Mecra</strong><span>${esc(site.slogan)}</span></div>
+    </div>
+    <nav class="hub-links" aria-label="Sosyal medya bağlantıları">${cards}</nav>
+  </div>
+</div>`;
+  write(
+    'baglantilar/index.html',
+    layout({
+      title: 'Bağlantılar',
+      description: `${site.name} Mecra sosyal medya ve web bağlantıları: YouTube, Instagram, TikTok, Facebook, X ve mecmedya.org.`,
+      path: p,
+      body,
+      ld: [
+        breadcrumbLd(crumbs),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Bağlantılar',
+          url: abs(p),
+          description: `${site.name} sosyal medya hesapları ve web sitesi.`,
+          isPartOf: { '@id': abs('/#website') },
+        },
+      ],
+    })
+  );
+  addPage(p, today, 0.7, 'monthly');
+}
 
 simplePage({
   slug: 'gizlilik-politikasi',

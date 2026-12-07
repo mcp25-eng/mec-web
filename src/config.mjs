@@ -16,10 +16,11 @@ export const site = {
   themeColor: '#0d8b97',
   // Sosyal medya hesaplarınızı ekleyin (boş bırakılanlar gösterilmez)
   social: {
-    youtube: '',
-    instagram: '',
-    facebook: '',
-    x: '',
+    youtube: 'https://www.youtube.com/@MecMecra',
+    instagram: 'https://www.instagram.com/mecmecra/',
+    tiktok: 'https://www.tiktok.com/@mecmecra',
+    facebook: 'https://www.facebook.com/people/Mec-Mecra/61596628307828/',
+    x: 'https://x.com/mec_mecra',
     telegram: '',
   },
   // Google Search Console doğrulama kodu (isteğe bağlı)
@@ -37,7 +38,7 @@ export const videos = [
 ];
 
 // Kanal adresiniz (boş bırakılırsa "Abone ol" butonu gösterilmez)
-export const youtubeChannel = '';
+export const youtubeChannel = 'https://www.youtube.com/@MecMecra';
 
 export const categories = [
   {
