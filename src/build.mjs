@@ -10,6 +10,7 @@ import { buildKuran, buildBilgi } from './extra-kuran.mjs';
 import { ibadet } from './data/articles-ibadet.mjs';
 import { diger } from './data/articles-diger.mjs';
 import { ek } from './data/articles-ek.mjs';
+import { yeni } from './data/articles-yeni.mjs';
 import { dualar, duaGruplari } from './data/dualar.mjs';
 import { sureler } from './data/sureler.mjs';
 import { cities, qibla } from './data/cities.mjs';
@@ -48,7 +49,7 @@ const copyDir = (from, to) => {
 };
 
 // ------------------------------------------------------------------ veri hazırlığı
-const articles = [...ibadet, ...diger, ...ek]
+const articles = [...ibadet, ...diger, ...ek, ...yeni]
   .map((a) => {
     const text = stripTags(a.body);
     const toc = [];
@@ -224,7 +225,7 @@ function footer() {
 </footer>`;
 }
 
-function layout({ title, description, path: p, type = 'website', ld = [], body, noindex = false, current = p, scripts = [], ogType, published, modified, keywords, seoTitle, section }) {
+function layout({ title, description, path: p, type = 'website', ld = [], body, noindex = false, current = p, scripts = [], ogType, published, modified, keywords, seoTitle, section, image }) {
   const fullTitle = title === site.title ? title : `${title} | ${site.name}`;
   // <title>: arama sonuçlarında kesilmesin diye ~60 karaktere indir (H1 ve og:title tam kalır)
   let headTitle = seoTitle ? `${seoTitle} | ${site.name}` : fullTitle;
@@ -242,7 +243,7 @@ function layout({ title, description, path: p, type = 'website', ld = [], body, 
   }
   if (!seoTitle && !noindex && title !== site.title && title.length < 16) headTitle = `${title} – ${site.slogan} | ${site.name}`;
   const url = abs(p);
-  const og = abs('/img/og-image.png');
+  const og = abs(image || '/img/og-image.png');
   const graph = [
     {
       '@context': 'https://schema.org',
@@ -726,6 +727,7 @@ for (const a of articles) {
       modified: a.updated,
       keywords: a.keywords,
       section: a.cat.name,
+      image: fs.existsSync(path.join(STATIC, 'img', 'og', `${a.slug}.png`)) ? `/img/og/${a.slug}.png` : undefined,
       current: '/makaleler/',
       body,
       ld: [
@@ -735,7 +737,7 @@ for (const a of articles) {
           '@type': 'Article',
           headline: a.title,
           description: a.description,
-          image: [{ '@type': 'ImageObject', url: abs('/img/og-image.png'), width: 1200, height: 630 }],
+          image: [{ '@type': 'ImageObject', url: abs(fs.existsSync(path.join(STATIC, 'img', 'og', `${a.slug}.png`)) ? `/img/og/${a.slug}.png` : '/img/og-image.png'), width: 1200, height: 630 }],
           datePublished: a.date,
           dateModified: a.updated,
           wordCount: stripTags(a.body).split(/\s+/).filter(Boolean).length,
