@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core';
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: 'new' });
 const page = await browser.newPage();
 await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome').replace('Headless', ''));
-await page.goto('http://localhost:8080/soru-sor/', { waitUntil: 'load' });
+await page.goto((process.argv[2] || 'http://localhost:8080') + '/soru-sor/', { waitUntil: 'load' });
 await page.type('#a-ad', 'TEST (silebilirsiniz)');
 await page.type('#a-mail', 'info@mecmedya.org');
 await page.type('#a-soru', 'Bu bir test mesajidir; form kurulumu dogrulaniyor.');

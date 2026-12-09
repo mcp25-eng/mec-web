@@ -234,7 +234,7 @@ ${v('ادْعُونِي أَسْتَجِبْ لَكُمْ', 'Bana dua edin, size
     category: 'siyer',
     title: 'Hz. Muhammed (s.a.v.)\'in Hayatı: Doğumdan Vefatına Kısa Siyer',
     description:
-      'Hz. Muhammed (s.a.v.)\'in hayatı: doğumu, çocukluğu, ilk vahiy, Mekke dönemi, hicret, Medine dönemi, Mekke\'nin fethi ve vefatı. Önemli olaylar ve tarihleriyle kısa siyer.',
+      'Hz. Muhammed (s.a.v.)\'in hayatı: doğumu, çocukluğu, ilk vahiy, Mekke dönemi, hicret, Medine dönemi, Mekke\'nin fethi ve vefatı. Olaylar ve tarihleriyle kısa siyer.',
     keywords: ['hz muhammed hayatı', 'peygamber efendimizin hayatı', 'siyer', 'hicret', 'ilk vahiy', 'mekke fethi', 'mevlid'],
     date: '2026-08-12',
     summary: 'Peygamber Efendimiz\'in doğumundan vefatına kadar önemli olayları kronolojik olarak anlatan kısa siyer.',

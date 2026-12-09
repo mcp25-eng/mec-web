@@ -48,3 +48,22 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  indexnow:
+    # Yeni yayından sonra arama motorlarına bildir (günlük zamanlanmış çalışmada gerekmez)
+    needs: deploy
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Üret (sitemap için)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node src/build.mjs
+      - name: IndexNow
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node tools/indexnow.mjs

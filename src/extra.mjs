@@ -167,7 +167,7 @@ export function buildExtra(ctx) {
       title: 'Hatim Takip Aracı: Günlük Okuma Hedefi ve İlerleme',
       h1: 'Hatim Takip Aracı',
       lead: 'Kur\'an-ı Kerim\'i bitirme hedefinizi belirleyin; günlük sayfa hedefinizi, ilerlemenizi ve tahmini bitiş tarihinizi takip edin. Verileriniz yalnızca bu cihazda saklanır.',
-      desc: 'Ücretsiz hatim takip aracı: 604 sayfalık Kur\'an için günlük okuma hedefini hesaplayın, okuduğunuz sayfaları işaretleyin, cüz ilerlemesini ve tahmini bitiş tarihini görün.',
+      desc: 'Ücretsiz hatim takip aracı: 604 sayfalık Kur\'an için günlük okuma hedefini hesaplayın, okuduğunuz sayfaları işaretleyin, tahmini bitiş tarihini görün.',
       keywords: ['hatim takip', 'hatim planı', 'günde kaç sayfa kuran', 'ramazan hatim', '30 günde hatim'],
       scripts: ['hatim.js'],
       searchKeys: 'hatim takip kuran okuma planı günlük sayfa cüz ramazan hatim',

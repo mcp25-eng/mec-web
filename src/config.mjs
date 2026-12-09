@@ -6,9 +6,9 @@
 export const site = {
   name: 'MEC',
   slogan: 'Sana İyi Gelen Her Şey',
-  title: 'MEC – Sana İyi Gelen Her Şey | İslami İçerikler, İbadet Rehberi ve Dualar',
+  title: 'MEC – Sana İyi Gelen Her Şey | İslami İçerik ve İbadet Rehberi',
   description:
-    'MEC; namaz, abdest, oruç, zekât, dualar, zikirler, Kur\'an-ı Kerim, siyer ve güzel ahlak üzerine sade, güvenilir ve kaynaklı İslami içerikler sunar. Namaz vakitleri, Esmaül Hüsna ve zikirmatik bir arada.',
+    'MEC; namaz, abdest, oruç, zekât, dualar, Kur\'an-ı Kerim, siyer ve güzel ahlak üzerine sade ve kaynaklı İslami içerikler. Namaz vakitleri ve Esmaül Hüsna bir arada.',
   url: (process.env.SITE_URL || 'https://mecmedya.org').replace(/\/+$/, ''),
   email: 'info@mecmedya.org',
   lang: 'tr',
@@ -23,6 +23,8 @@ export const site = {
     x: 'https://x.com/mec_mecra',
     telegram: '',
   },
+  // IndexNow (Bing, Yandex vb.) anahtarı — /<anahtar>.txt olarak yayınlanır, yeni içerikte otomatik bildirilir
+  indexNowKey: '1485b5e6b913f59fdf097da11b3dc1f8',
   // Google Search Console doğrulama kodu (isteğe bağlı)
   googleVerification: '',
 };

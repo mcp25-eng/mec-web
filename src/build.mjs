@@ -224,8 +224,23 @@ function footer() {
 </footer>`;
 }
 
-function layout({ title, description, path: p, type = 'website', ld = [], body, noindex = false, current = p, scripts = [], ogType, published, modified, keywords }) {
+function layout({ title, description, path: p, type = 'website', ld = [], body, noindex = false, current = p, scripts = [], ogType, published, modified, keywords, seoTitle, section }) {
   const fullTitle = title === site.title ? title : `${title} | ${site.name}`;
+  // <title>: arama sonuçlarında kesilmesin diye ~60 karaktere indir (H1 ve og:title tam kalır)
+  let headTitle = seoTitle ? `${seoTitle} | ${site.name}` : fullTitle;
+  if (!seoTitle && title !== site.title && headTitle.length > 62) {
+    let short = title.replace(/\s*\([^)]*\)\s*$/, '');
+    const max = 62 - site.name.length - 3;
+    if (short.length > max) {
+      // cümle/öbek sınırında kes: "?", ":", ",", parantez veya " ve " öncesi (en az 18 karakter kalsın)
+      const head = short.slice(0, max + 1);
+      let best = -1, keep = 0;
+      for (const m of head.matchAll(/[?:,] |\s\(|\sve\s/g)) if (m.index >= 18) { best = m.index; keep = m[0][0] === '?' ? 1 : 0; }
+      short = best >= 0 ? head.slice(0, best + keep) : head.slice(0, head.lastIndexOf(' '));
+    }
+    headTitle = `${short} | ${site.name}`;
+  }
+  if (!seoTitle && !noindex && title !== site.title && title.length < 16) headTitle = `${title} – ${site.slogan} | ${site.name}`;
   const url = abs(p);
   const og = abs('/img/og-image.png');
   const graph = [
@@ -239,6 +254,7 @@ function layout({ title, description, path: p, type = 'website', ld = [], body, 
       url: abs('/'),
       logo: { '@type': 'ImageObject', url: abs('/img/logo-512.png'), width: 512, height: 512 },
       email: site.email,
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: site.email, areaServed: 'TR', availableLanguage: ['tr'] },
       sameAs: Object.values(site.social).filter(Boolean),
     },
     {
@@ -263,11 +279,12 @@ function layout({ title, description, path: p, type = 'website', ld = [], body, 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(fullTitle)}</title>
+<title>${esc(headTitle)}</title>
 <meta name="description" content="${esc(description)}">
 ${keywords ? `<meta name="keywords" content="${esc(keywords.join(', '))}">` : ''}
 <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}">
 <link rel="canonical" href="${url}">
+${noindex ? '' : `<link rel="alternate" hreflang="tr" href="${url}">\n<link rel="alternate" hreflang="x-default" href="${url}">`}
 <meta name="theme-color" content="${site.themeColor}">
 <meta name="author" content="${esc(site.name)}">
 ${site.googleVerification ? `<meta name="google-site-verification" content="${esc(site.googleVerification)}">` : ''}
@@ -282,6 +299,8 @@ ${site.googleVerification ? `<meta name="google-site-verification" content="${es
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(site.name)} – ${esc(site.slogan)}">
 ${published ? `<meta property="article:published_time" content="${published}">\n<meta property="article:modified_time" content="${modified || published}">` : ''}
+${section ? `<meta property="article:section" content="${esc(section)}">` : ''}
+${published && keywords ? keywords.slice(0, 6).map((k) => `<meta property="article:tag" content="${esc(k)}">`).join('\n') : ''}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(fullTitle)}">
 <meta name="twitter:description" content="${esc(description)}">
@@ -706,6 +725,7 @@ for (const a of articles) {
       published: a.date,
       modified: a.updated,
       keywords: a.keywords,
+      section: a.cat.name,
       current: '/makaleler/',
       body,
       ld: [
@@ -715,9 +735,11 @@ for (const a of articles) {
           '@type': 'Article',
           headline: a.title,
           description: a.description,
-          image: [abs('/img/og-image.png')],
+          image: [{ '@type': 'ImageObject', url: abs('/img/og-image.png'), width: 1200, height: 630 }],
           datePublished: a.date,
           dateModified: a.updated,
+          wordCount: stripTags(a.body).split(/\s+/).filter(Boolean).length,
+          isAccessibleForFree: true,
           inLanguage: 'tr-TR',
           keywords: a.keywords.join(', '),
           articleSection: a.cat.name,
@@ -1335,7 +1357,10 @@ write(
 );
 
 // ------------------------------------------------------------------ teknik dosyalar
-// Sitemap
+// Sitemap — lastmod her gün değişen "bugün" yerine gerçek içerik tarihini (en son makale güncellemesi) kullanır;
+// Google, hep "bugün" yazan lastmod değerlerini güvenilmez sayıp yok sayar.
+const contentDate = articles.reduce((m, a) => (a.updated > m ? a.updated : m), '2000-01-01');
+for (const p of pages) if (p.lastmod === today) p.lastmod = contentDate;
 write(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -1509,6 +1534,7 @@ self.addEventListener('notificationclick', (e) => { e.notification.close(); e.wa
 
 // GitHub Pages: Jekyll'i kapat + özel alan adı (CNAME) — alan adı ayarlıysa
 write('.nojekyll', '');
+if (site.indexNowKey) write(`${site.indexNowKey}.txt`, site.indexNowKey);
 if (!site.url.includes('example.com') && /^https?:\/\/[^/]+$/.test(site.url) && !/localhost/.test(site.url)) {
   write('CNAME', new URL(site.url).hostname + '\n');
 }
