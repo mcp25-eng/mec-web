@@ -2,7 +2,10 @@
 import { site, youtubeChannel, live, schedule, programs, team, forms, fitre } from './config.mjs';
 import { cities } from './data/cities.mjs';
 import { kuranCuzSayfalari } from './extra-kuran.mjs';
-import { calendar, weekDays, nextLine, cycleNote, hocaGrid, hostsOf } from './programlar.mjs';
+import { calendar, weekDays, nextLine, cycleNote, hocaGrid, hostsOf, askUrl } from './programlar.mjs';
+import { toSec } from './youtube.mjs';
+import { newsletterForm } from './content.mjs';
+import { imsakiyeUrl, ramazan } from './ramazan.mjs';
 
 const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 const ICS_DAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
@@ -245,6 +248,9 @@ export function buildExtra(ctx) {
   <p class="small muted" id="im-info" aria-live="polite">İmsakiye yükleniyor…</p>
   <div id="im-today" class="im-today" hidden></div>
   <div class="table-wrap"><table class="takvim imsak-table" id="im-table"><thead><tr><th>#</th><th>Tarih</th><th>Gün</th><th>İmsak</th><th>Güneş</th><th>Öğle</th><th>İkindi</th><th>İftar</th><th>Yatsı</th></tr></thead><tbody id="im-body"></tbody></table></div>
+  <h2 class="section-title il-h2">İllere Göre ${ramazan.year} İmsakiyesi</h2>
+  <ul class="chips il-list">${cities.map((c) => `<li><a href="${imsakiyeUrl(c[0])}">${esc(c[0])}</a></li>`).join('')}</ul>
+  <p style="margin-top:1.2rem"><a href="/ramazan/">Ramazan ${ramazan.year} rehberi ve günlük program →</a></p>
 </div>`,
     prose: `
 <h2>İmsakiye Nedir?</h2>
@@ -350,7 +356,12 @@ export function buildExtra(ctx) {
       const pr = progOf(v);
       const crumbs = [['/', 'Anasayfa'], ['/yayinlar/', 'Yayınlar'], [vPage(v), v.title]];
       const others = sortedVideos.filter((x) => x.id !== v.id).slice(0, 3);
-      const paras = (v.transcript || '').split(/\n{2,}/).map((t) => t.trim()).filter(Boolean);
+      const split = (s) => String(s || '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+      const paras = split(v.transcript);
+      const summary = split(v.summary);
+      const takeaways = (v.takeaways || []).filter(Boolean);
+      const chapters = (v.chapters || []).filter((c) => c.t && c.title).map((c) => ({ ...c, s: toSec(c.t) })).sort((a, b) => a.s - b.s);
+      const clips = chapters.slice(0, -1).map((c, i) => ({ '@type': 'Clip', name: c.title, startOffset: c.s, endOffset: chapters[i + 1].s, url: abs(vPage(v)) + `?t=${c.s}` }));
       const body = `
 <div class="wrap page-head">
   ${breadcrumbHtml(crumbs)}
@@ -359,10 +370,13 @@ export function buildExtra(ctx) {
   ${v.date ? `<p class="muted"><time datetime="${v.date}">${fmtDate(v.date)}</time></p>` : ''}
 </div>
 <div class="wrap section">
-  <div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?rel=0" title="${esc(v.title)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  <div class="video-frame"><iframe id="vplayer" data-id="${esc(v.id)}" src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?rel=0" title="${esc(v.title)}" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
   <div class="prose prose-block narrow">
-    ${v.about ? v.about.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : v.description ? `<p class="lead">${esc(v.description)}</p>` : ''}
+    ${summary.length ? `<h2 id="ozet">Yayın Özeti</h2>${summary.map((t) => `<p>${esc(t)}</p>`).join('')}` : v.about ? v.about.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : v.description ? `<p class="lead">${esc(v.description)}</p>` : ''}
+    ${takeaways.length ? `<div class="takeaways"><h2 id="one-cikanlar">Öne Çıkanlar</h2><ul>${takeaways.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+    ${chapters.length ? `<h2 id="konular">Bölümdeki Konular</h2><ol class="chapters">${chapters.map((c) => `<li><a href="?t=${c.s}" data-seek="${c.s}"><time>${esc(c.t)}</time><span>${esc(c.title)}</span></a></li>`).join('')}</ol>` : ''}
     ${paras.length ? `<h2 id="metin">Yayın Metni</h2>${paras.map((t) => `<p>${esc(t)}</p>`).join('')}` : ''}
+    ${pr ? `<p class="ask-cta">Bu programla ilgili bir sorunuz mu var? <a href="${askUrl(pr)}">Hocaya soru sorun →</a></p>` : ''}
   </div>
   ${pr ? `<h2 class="section-title" style="margin-top:3rem">${esc(pr.name)} Hocaları</h2>${hocaGrid(hostsOf(pr))}` : ''}
   ${others.length ? `<h2 class="section-title" style="margin-top:3rem">Diğer Yayınlar</h2><div class="vgrid">${others.map((x) => videoCard(x)).join('')}</div>` : ''}
@@ -374,14 +388,14 @@ export function buildExtra(ctx) {
           description: v.description && v.description.length >= 70 ? v.description : `${v.title} – ${site.name} stüdyosundan yayın. ${v.description || 'Videoyu izleyin ve diğer yayınlarımıza göz atın.'}`.slice(0, 160),
           path: vPage(v),
           body,
-          ld: [breadcrumbLd(crumbs), { ...videoLd(v), ...(paras.length ? { transcript: paras.join('\n\n') } : {}) }],
+          ld: [breadcrumbLd(crumbs), { ...videoLd(v), ...(paras.length ? { transcript: paras.join('\n\n') } : {}), ...(clips.length ? { hasPart: clips } : {}) }],
           current: '/yayinlar/',
           ogType: 'video.other',
-          scripts: others.length ? ['yt.js'] : [],
+          scripts: ['yt.js'],
         })
       );
       addPage(vPage(v), v.date || today, 0.7, 'monthly');
-      search.push({ t: v.title, d: v.description || 'MEC yayını', u: vPage(v), c: 'Yayın', k: (v.category || '') + ' video yayın', x: paras.join(' ').slice(0, 1500) });
+      search.push({ t: v.title, d: v.description || 'MEC yayını', u: vPage(v), c: 'Yayın', k: (v.category || '') + ' video yayın', x: [...summary, ...takeaways, ...chapters.map((c) => c.title), ...paras].join(' ').slice(0, 1500) });
     });
   }
 
@@ -393,7 +407,7 @@ export function buildExtra(ctx) {
 <div class="wrap page-head">
   ${breadcrumbHtml(crumbs)}
   <h1>Soru Sor</h1>
-  <p class="lead">Merak ettiğiniz bir konu mu var? Sorunuzu iletin; genel nitelikli sorulara <a href="/soru-cevap/">Soru-Cevap</a> bölümümüzde, makalelerimizde ve yayınlarımızda yer verelim.</p>
+  <p class="lead">Merak ettiğiniz bir konu mu var? Sorunuzu iletin; genel nitelikli sorulara <a href="/soru-cevap/">Soru-Cevap</a> bölümümüzde, makalelerimizde ve yayınlarımızda yer verelim. Programlarımızdaki hocalarımıza sormak için <a href="/hocaya-soru-sor/">Hocaya Soru Sor</a> sayfasını kullanabilirsiniz.</p>
 </div>
 <div class="wrap section">
   <div class="form-card">
@@ -427,13 +441,7 @@ export function buildExtra(ctx) {
   <p class="lead">Yeni makaleler, yayınlar ve kandil-bayram hatırlatmaları e-postanıza gelsin. Spam yok; istediğiniz zaman ayrılabilirsiniz.</p>
 </div>
 <div class="wrap section"><div class="form-card">
-  <form class="mec-form" data-form="newsletter" data-endpoint="${esc(forms.newsletterEndpoint)}" data-mailto="${esc(site.email)}" data-subject="${esc(site.name)} Bülten Aboneliği" action="${forms.newsletterEndpoint ? esc(forms.newsletterEndpoint) : '#'}" method="post">
-    <div class="field"><label for="b-mail">E-posta adresiniz</label><input id="b-mail" name="email" type="email" required autocomplete="email"></div>
-    ${forms.fields(site.name + ' Bülten Aboneliği')}
-    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-    <button class="btn" type="submit">Abone Ol</button>
-    <p class="form-msg small" role="status" aria-live="polite"></p>
-  </form>
+  ${newsletterForm({ id: 'b-mail', label: 'E-posta adresiniz' })}
   <p class="small muted">E-posta adresiniz yalnızca bülten göndermek için kullanılır ve üçüncü kişilerle paylaşılmaz. Ayrıntılar için <a href="/gizlilik-politikasi/">Gizlilik Politikası</a>.</p>
 </div></div>`;
     write('bulten/index.html', layout({ title: 'E-posta Bülteni', description: desc, path: '/bulten/', body, ld: [breadcrumbLd(crumbs)], current: '/bulten/' }));

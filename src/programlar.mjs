@@ -1,5 +1,5 @@
 // Programlar, hocalar ve yayın takvimi
-import { site, youtubeChannel, programs, hocalar, programCycle } from './config.mjs';
+import { site, youtubeChannel, programs, hocalar, programCycle, forms } from './config.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const DAY = 86400000;
@@ -19,11 +19,7 @@ const calIcon = svg('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d=
 const pIcon = (p, s) => svg(icons[p.icon] || icons.star, s);
 
 const hocaBy = new Map(hocalar.map((h) => [h.slug, h]));
-export const hostsOf = (p) => (p.hosts || []).map((s) => {
-  const h = hocaBy.get(s);
-  if (!h) throw new Error(`Bilinmeyen hoca: ${s}`);
-  return h;
-});
+export const hostsOf = (p) => (p.hosts || []).map((s) => hocaBy.get(s)).filter(Boolean);
 const progsOf = (h) => programs.filter((p) => (p.hosts || []).includes(h.slug));
 const pUrl = (p) => `/programlar/${p.slug}/`;
 const hUrl = (h) => `/hocalar/#${h.slug}`;
@@ -116,7 +112,29 @@ export const cycleNote = `Programlarımız Pazartesi, Çarşamba ve Cuma günler
 const weekly = programCycle === 7 ? 'Her ' : '';
 const dayLabel = (p) => (weekly ? `Her ${p.day}` : `${p.day} Günleri`);
 
+export const askUrl = (p) => `/hocaya-soru-sor/${p ? `?program=${p.slug}` : ''}`;
+
+export function countdownBox(target, label) {
+  return `<div class="countdown" data-countdown="${target}" role="timer" aria-label="${esc(label)}">${[['d', 'Gün'], ['h', 'Saat'], ['m', 'Dakika'], ['s', 'Saniye']].map(([k, l]) => `<span><b data-cd="${k}">–</b><small>${l}</small></span>`).join('')}</div>`;
+}
+
+function launchBox(today) {
+  const first = [...programs].sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (!first || today > first.start) return '';
+  const target = `${first.start}T${first.time || '00:00'}:00+03:00`;
+  return `<div class="launch" data-launch="${first.start}">
+    <div class="launch-t">
+      <p class="launch-k">İlk yayına kalan süre</p>
+      <p class="launch-n"><a href="${pUrl(first)}">${esc(first.name)}</a></p>
+      <p class="launch-s">${longDate(first.start)}${first.time ? ` · ${esc(first.time)}` : ''} · ${esc(hostNames(first))}</p>
+    </div>
+    ${countdownBox(target, 'İlk yayına kalan süre')}
+    <p class="launch-done" hidden>İlk yayınımız bugün! <a href="${esc(youtubeChannel || '/yayinlar/')}" target="_blank" rel="noopener">YouTube'da izleyin →</a></p>
+  </div>`;
+}
+
 export function homeSection() {
+  if (!programs.length) return '';
   const today = trToday();
   const first = programs.map((p) => p.start).sort()[0];
   const soon = today <= first;
@@ -126,11 +144,13 @@ export function homeSection() {
       <div>
         <p class="eyebrow">${soon ? `İlk Yayın: ${fmt(first, { day: 'numeric', month: 'long' })}` : 'MEC Programları'}</p>
         <h2 id="prog-baslik">Programlarımız ve Hocalarımız</h2>
-        <p>Altı programımızda kıymetli hocalarımızla Kur'an-ı Kerim'den Peygamber Efendimizin hayatına, fıkıhtan gündeme pek çok konuyu konuşuyoruz.</p>
+        <p>Programlarımızda kıymetli hocalarımızla Kur'an-ı Kerim'den Peygamber Efendimizin hayatına, fıkıhtan gündeme pek çok konuyu konuşuyoruz.</p>
       </div>
       <p class="prog-actions"><a class="btn" href="/programlar/">Tüm Programlar</a> <a class="btn btn-ghost" href="/hocalar/">Hocalarımız</a></p>
     </div>
+    ${launchBox(today)}
     ${programGrid()}
+    <p class="prog-ask">Hocalarımıza bir sorunuz mu var? <a href="${askUrl()}">Hocaya soru sorun →</a></p>
   </div>
 </section>`;
 }
@@ -170,11 +190,11 @@ export function buildProgramlar(ctx) {
       <p class="eyebrow">MEC Programı</p>
       <h1>${esc(p.name)}</h1>
       <p class="lead">${esc(p.description)}</p>
-      <p class="prog-actions">${ytBtn()} <a class="btn btn-ghost" href="/programlar/">Tüm Programlar</a></p>
+      <p class="prog-actions">${ytBtn()} <a class="btn btn-ghost" href="${askUrl(p)}">Hocaya Soru Sor</a></p>
     </div>
     <dl class="pfacts" data-start="${p.start}" data-cycle="${programCycle}">
       <div class="pfacts-ic">${pIcon(p, 40)}</div>
-      <div><dt>Yayın günü</dt><dd>${esc(weekly + p.day)}</dd></div>
+      <div><dt>Yayın günü</dt><dd>${esc(weekly + p.day)}${p.time ? ` · ${esc(p.time)}` : ''}</dd></div>
       <div><dt>İlk yayın</dt><dd><time datetime="${p.start}">${fmt(p.start, { day: 'numeric', month: 'long', year: 'numeric' })}</time></dd></div>
       ${next !== p.start ? `<div><dt>Sıradaki yayın</dt><dd><time data-when datetime="${next}">${longDate(next)}</time></dd></div>` : ''}
       <div><dt>${hs.length > 1 ? 'Hocalarımız' : 'Hocamız'}</dt><dd>${hs.map((h) => `<a href="${hUrl(h)}">${esc(h.name)}</a>`).join(', ')}</dd></div>
@@ -218,7 +238,7 @@ export function buildProgramlar(ctx) {
       ${breadcrumbHtml(crumbs)}
       <p class="eyebrow">MEC Stüdyo</p>
       <h1>Programlarımız</h1>
-      <p class="lead">Kıymetli hocalarımızla hazırladığımız altı program. Kur'an-ı Kerim'den Peygamber Efendimizin örnek hayatına, fıkhi meselelerden günümüzün gündemine.</p>
+      <p class="lead">Kıymetli hocalarımızla hazırladığımız programlar. Kur'an-ı Kerim'den Peygamber Efendimizin örnek hayatına, fıkhi meselelerden günümüzün gündemine.</p>
       <p class="prog-actions">${ytBtn()} <a class="btn btn-ghost" href="/hocalar/">Hocalarımız</a></p>
     </div>
     ${studioFig('studio-masa.jpg', `${site.name} yayın stüdyosu`, '', 'on-dark')}
@@ -268,7 +288,7 @@ export function buildProgramlar(ctx) {
       <p class="eyebrow">MEC Kadrosu</p>
       <h1>Hocalarımız</h1>
       <p class="lead">Programlarımızda bizlerle birlikte olan kıymetli hocalarımız. Hangi hocamızın hangi programda yer aldığını görebilir, sosyal medya hesaplarını takip edebilirsiniz.</p>
-      <p class="prog-actions"><a class="btn" href="/programlar/">Programları İncele</a></p>
+      <p class="prog-actions"><a class="btn" href="/programlar/">Programları İncele</a> <a class="btn btn-ghost" href="${askUrl()}">Hocaya Soru Sor</a></p>
     </div>
   </div>
 </div>
@@ -288,6 +308,50 @@ export function buildProgramlar(ctx) {
     }));
     addPage('/hocalar/', today, 0.8, 'monthly');
     for (const h of hocalar) search.push({ t: h.name, d: progsOf(h).map((p) => p.name).join(', '), u: hUrl(h), c: 'Hoca', k: `hoca ${h.instagram || ''}`, x: progsOf(h).map((p) => p.name).join(' ') });
+  }
+  {
+    const url = '/hocaya-soru-sor/';
+    const crumbs = [['/', 'Anasayfa'], ['/programlar/', 'Programlar'], [url, 'Hocaya Soru Sor']];
+    const desc = 'MEC programlarındaki hocalarımıza sorunuzu gönderin. Programı seçin, sorunuz yayınlarımızda ele alınsın.';
+    const subject = `${site.name} Hocaya Soru`;
+    const opts = programs.map((p) => `<option value="${esc(p.name)}" data-slug="${p.slug}" data-hosts="${esc(JSON.stringify(hostsOf(p).map((h) => h.name)))}">${esc(p.name)}</option>`).join('');
+    const body = `
+<div class="wrap page-head">
+  ${breadcrumbHtml(crumbs)}
+  <p class="eyebrow dark">MEC Programları</p>
+  <h1>Hocaya Soru Sor</h1>
+  <p class="lead">Merak ettiğiniz soruyu programlarımızdaki hocalarımıza iletin. Uygun görülen sorular yayınlarımızda ele alınır.</p>
+</div>
+<div class="wrap section">
+  <div class="form-card">
+    <form class="mec-form" id="hoca-form" data-form="ask" data-endpoint="${esc(forms.askEndpoint)}" data-mailto="${esc(site.email)}" data-subject="${esc(subject)}" action="${esc(forms.askEndpoint || '#')}" method="post">
+      <div class="field"><label for="hs-prog">Program</label><select id="hs-prog" name="program" required><option value="">Program seçin</option>${opts}<option value="Fark etmez" data-hosts="[]">Fark etmez</option></select></div>
+      <div class="field" id="hs-hoca-box" hidden><label for="hs-hoca">Hoca (isteğe bağlı)</label><select id="hs-hoca" name="hoca"><option value="">Fark etmez</option></select></div>
+      <div class="field"><label for="hs-ad">Adınız (isteğe bağlı)</label><input id="hs-ad" name="ad" type="text" autocomplete="name"></div>
+      <div class="field"><label for="hs-sehir">Şehriniz (isteğe bağlı)</label><input id="hs-sehir" name="sehir" type="text" autocomplete="address-level1"></div>
+      <div class="field"><label for="hs-mail">E-posta (isteğe bağlı)</label><input id="hs-mail" name="email" type="email" autocomplete="email"></div>
+      <div class="field"><label for="hs-soru">Sorunuz</label><textarea id="hs-soru" name="soru" rows="6" required maxlength="3000"></textarea></div>
+      <div class="field check"><label><input type="checkbox" name="yayin" value="evet" required> Sorumun yayınlarımızda okunmasına izin veriyorum.</label></div>
+      <div class="field check"><label><input type="checkbox" name="adim_anilsin" value="evet"> Yayında adım ve şehrim anılabilir.</label></div>
+      ${forms.fields(subject)}
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <button class="btn" type="submit">Soruyu Gönder</button>
+      <p class="form-msg small" role="status" aria-live="polite"></p>
+    </form>
+    <p class="small muted">Her soruya yayında yer verilemeyebilir. Özel durumlarınız için bir din görevlisine veya Diyanet İşleri Başkanlığı'nın Alo 190 Dinî Bilgi Hattı'na başvurabilirsiniz.</p>
+  </div>
+</div>`;
+    write('hocaya-soru-sor/index.html', layout({
+      title: 'Hocaya Soru Sor – MEC Programları',
+      description: desc,
+      path: url,
+      body,
+      ld: [breadcrumbLd(crumbs), { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Hocaya Soru Sor', url: abs(url), description: desc }],
+      current: '/hocaya-soru-sor/',
+      scripts: ['programlar.js'],
+    }));
+    addPage(url, today, 0.6, 'monthly');
+    search.push({ t: 'Hocaya Soru Sor', d: desc, u: url, c: 'Sayfa', k: 'hocaya soru sor program soru', x: programs.map((p) => p.name).join(' ') });
   }
   return search;
 }

@@ -50,13 +50,27 @@ export function buildKuran(ctx) {
   const search = [];
   const cuz = kuranCuzSayfalari();
 
+  const reciters = [
+    ['128/ar.alafasy', 'Mişari Raşid el-Afasi'],
+    ['128/ar.husary', 'Mahmud Halil el-Husari'],
+    ['128/ar.minshawi', 'Muhammed Sıddık el-Minşavi'],
+    ['64/ar.abdulbasitmurattal', 'Abdülbasit Abdüssamed'],
+    ['128/ar.mahermuaiqly', 'Mahir el-Muaykili'],
+    ['64/ar.abdurrahmaansudais', 'Abdurrahman es-Sudeys'],
+    ['64/ar.saoodshuraym', 'Suud eş-Şureym'],
+    ['128/ar.muhammadayyoub', 'Muhammed Eyyub'],
+  ];
+  let offset = 0;
+
   // ---- Sure sayfaları
   kuranData.forEach((s, i) => {
+    const start = offset;
+    offset += s.ayet.length;
     const prev = kuranData[i - 1];
     const next = kuranData[i + 1];
     const crumbs = [['/', 'Anasayfa'], ['/kuran/', 'Kur\'an-ı Kerim'], [s.url, `${s.ad} Suresi`]];
     const yer = s.medeni ? 'Medine\'de' : 'Mekke\'de';
-    const desc = `${s.ad} Suresi (Kur'an'ın ${s.n}. suresi, ${s.ayet.length} ayet, ${yer} inmiştir): Arapça metni ve Elmalılı Hamdi Yazır meali ile ayet ayet oku.`;
+    const desc = `${s.ad} Suresi (Kur'an'ın ${s.n}. suresi, ${s.ayet.length} ayet, ${yer} inmiştir): Arapça metni ve Elmalılı Hamdi Yazır meali ile ayet ayet oku ve dinle.`;
     const ok = okunuslu[s.n];
     const body = `
 <div class="wrap page-head">
@@ -73,12 +87,22 @@ export function buildKuran(ctx) {
   ${ok ? `<p class="small"><a href="/kisa-sureler/#${s.n === 112 ? 'ihlas' : ok}">Bu surenin Türkçe okunuşu için tıklayın →</a></p>` : ''}
 </div>
 <div class="wrap section kuran-sure">
+  <div class="qplayer" id="qplayer" data-offset="${start}" data-count="${s.ayet.length}" data-besmele="${s.n !== 1 && s.n !== 9 ? 1 : 0}"${next ? ` data-next="${next.url}"` : ''}>
+    <div class="qp-ctl">
+      <button type="button" class="qp-btn" data-qp="prev" aria-label="Önceki ayet">‹</button>
+      <button type="button" class="qp-btn qp-main" data-qp="play" aria-label="Sureyi dinle"><span aria-hidden="true">▶</span></button>
+      <button type="button" class="qp-btn" data-qp="next" aria-label="Sonraki ayet">›</button>
+    </div>
+    <div class="qp-info"><strong data-qp-title>${esc(s.ad)} Suresini Dinle</strong><span data-qp-status aria-live="polite">Ayet ayet dinleyin</span></div>
+    <label class="sr" for="qp-reciter">Okuyucu</label>
+    <select id="qp-reciter" class="city-select">${reciters.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+  </div>
   <div class="sure kuran-card">
     ${s.n !== 9 && s.n !== 1 ? `<p class="besmele" lang="ar" dir="rtl">${BESMELE}</p>` : s.n === 9 ? '<p class="muted small center">Tevbe Suresi besmelesiz başlar.</p>' : ''}
     <div class="kv-list">
 ${s.ayet
   .map(
-    (a) => `      <div class="kv" id="ayet-${a.no}"><a class="kv-no" href="#ayet-${a.no}" aria-label="${a.no}. ayet">${a.no}</a><p class="ar" lang="ar" dir="rtl">${a.ar}</p><p class="meal">${esc(a.tr)}</p></div>`
+    (a) => `      <div class="kv" id="ayet-${a.no}"><a class="kv-no" href="#ayet-${a.no}" aria-label="${a.no}. ayet">${a.no}</a><button type="button" class="kv-play" data-play="${a.no}" aria-label="${a.no}. ayetten dinle">▶</button><p class="ar" lang="ar" dir="rtl">${a.ar}</p><p class="meal">${esc(a.tr)}</p></div>`
   )
   .join('\n')}
     </div>
@@ -93,7 +117,8 @@ ${s.ayet
     write(
       `kuran/${s.slug}/index.html`,
       layout({
-        title: `${s.ad} Suresi: Arapça Metni ve Türkçe Meali (${s.ayet.length} Ayet)`,
+        title: `${s.ad} Suresi: Oku, Dinle ve Türkçe Meali (${s.ayet.length} Ayet)`,
+        seoTitle: `${s.ad} Suresi Oku ve Dinle – Türkçe Meali`,
         description: desc,
         path: s.url,
         body,
@@ -102,7 +127,8 @@ ${s.ayet
           { '@context': 'https://schema.org', '@type': 'WebPage', name: `${s.ad} Suresi`, url: abs(s.url), description: desc, inLanguage: ['tr', 'ar'], isPartOf: { '@id': abs('/#website') } },
         ],
         current: '/kuran/',
-        keywords: [`${s.ad} suresi`, `${s.ad} suresi meali`, `${s.ad} suresi okunuşu`, `${s.ad} suresi arapça`, `${s.ad} suresi türkçe anlamı`],
+        scripts: ['kuran-ses.js'],
+        keywords: [`${s.ad} suresi`, `${s.ad} suresi meali`, `${s.ad} suresi okunuşu`, `${s.ad} suresi dinle`, `${s.ad} suresi arapça`, `${s.ad} suresi türkçe anlamı`],
       })
     );
     addPage(s.url, today, s.n <= 1 || okunuslu[s.n] ? 0.8 : 0.5, 'yearly');
@@ -127,7 +153,7 @@ ${s.ayet
       ${breadcrumbHtml(crumbs)}
       <p class="eyebrow">Kur'an-ı Kerim</p>
       <h1>Kur'an-ı Kerim Oku: 114 Sure, Arapça ve Türkçe Meal</h1>
-      <p class="lead">Kur'an-ı Kerim'in tamamını, her ayetin Arapça metni ve Elmalılı Hamdi Yazır mealiyle birlikte okuyabilirsiniz. Okuma ilerlemenizi takip etmek için <a href="/hatim-takip/" style="color:var(--gold-light)">hatim takip aracını</a> kullanın.</p>
+      <p class="lead">Kur'an-ı Kerim'in tamamını, her ayetin Arapça metni ve Elmalılı Hamdi Yazır mealiyle birlikte okuyabilir ve ayet ayet dinleyebilirsiniz. Okuma ilerlemenizi takip etmek için <a href="/hatim-takip/" style="color:var(--gold-light)">hatim takip aracını</a> kullanın.</p>
     </div>
   </div>
 </div>

@@ -12,6 +12,22 @@
     iframe.className = 'vframe';
     a.replaceWith(iframe);
   });
+  // Konu başlıklarından videonun ilgili anına git
+  var player = document.getElementById('vplayer');
+  if (player) {
+    var seek = function (s, auto) {
+      player.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(player.getAttribute('data-id')) + '?rel=0&start=' + s + (auto ? '&autoplay=1' : '');
+    };
+    var t = parseInt(new URLSearchParams(location.search).get('t'), 10);
+    if (t > 0) seek(t, false);
+    document.querySelectorAll('[data-seek]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        seek(parseInt(a.getAttribute('data-seek'), 10) || 0, true);
+        player.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }
   // maxresdefault yoksa hqdefault'a düş
   document.querySelectorAll('.vthumb img').forEach(function (img) {
     img.addEventListener('error', function () {

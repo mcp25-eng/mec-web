@@ -9,6 +9,7 @@
     "youtube": "node tools/youtube.mjs",
     "og": "node tools/og-images.mjs",
     "images": "powershell -ExecutionPolicy Bypass -File tools/make-images.ps1",
+    "admin": "node admin/server.mjs --open",
     "build": "node src/build.mjs",
     "start": "node tools/serve.mjs",
     "dev": "node src/build.mjs && node tools/serve.mjs"

@@ -128,6 +128,25 @@
       if (fd.get('_gotcha')) return;
       var endpoint = form.getAttribute('data-endpoint');
       var kind = form.getAttribute('data-form');
+      var provider = form.getAttribute('data-provider');
+      if (provider && endpoint) {
+        fd.delete('_gotcha');
+        say('Gönderiliyor…', true);
+        var done = function () { form.reset(); say('Teşekkürler! Aboneliğinizi tamamlamak için e-postanıza gelen onay bağlantısına tıklayın.', true); };
+        if (provider === 'buttondown') {
+          // Buttondown onay sayfasını yeni sekmede açar
+          form.target = '_blank';
+          form.querySelector('[name="_gotcha"]').disabled = true;
+          form.submit();
+          form.querySelector('[name="_gotcha"]').disabled = false;
+          done();
+          return;
+        }
+        fetch(endpoint, { method: 'POST', body: new URLSearchParams(fd), mode: 'no-cors' })
+          .then(done)
+          .catch(function () { say('Gönderilemedi. Lütfen daha sonra tekrar deneyin.', false); });
+        return;
+      }
       if (endpoint) {
         say('Gönderiliyor…', true);
         fetch(endpoint, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
@@ -147,4 +166,44 @@
       window.location.href = url;
     });
   });
+})();
+
+// Ziyaretçi istatistikleri (yalnızca yönetim panelinde tanımlandıysa)
+(function () {
+  var s = window.MEC_STATS;
+  if (!s || !s.id || /^(localhost|127\.)/.test(location.hostname)) return;
+  function load(src, attrs) {
+    var el = document.createElement('script');
+    el.src = src; el.async = true;
+    for (var k in attrs || {}) el.setAttribute(k, attrs[k]);
+    document.head.appendChild(el);
+  }
+  if (s.p === 'goatcounter') return load('https://gc.zgo.at/count.js', { 'data-goatcounter': 'https://' + s.id + '.goatcounter.com/count' });
+  if (s.p === 'cloudflare') return load('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': JSON.stringify({ token: s.id }) });
+  if (s.p === 'umami') return load('https://cloud.umami.is/script.js', { 'data-website-id': s.id });
+  if (s.p !== 'ga4') return;
+  function start() {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', s.id, { anonymize_ip: true });
+    load('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(s.id));
+  }
+  var c = null;
+  try { c = localStorage.getItem('mec_consent'); } catch (e) {}
+  if (c === 'yes') return start();
+  if (c === 'no') return;
+  var box = document.createElement('div');
+  box.className = 'consent';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Çerez tercihi');
+  box.innerHTML = '<p>Sitemizi geliştirmek için ziyaret istatistikleri tutmak istiyoruz. <a href="/gizlilik-politikasi/">Ayrıntılar</a></p><div><button type="button" class="btn" data-c="yes">Kabul Et</button><button type="button" class="btn btn-ghost-dark" data-c="no">Reddet</button></div>';
+  box.addEventListener('click', function (e) {
+    var v = e.target.getAttribute && e.target.getAttribute('data-c');
+    if (!v) return;
+    try { localStorage.setItem('mec_consent', v); } catch (err) {}
+    box.remove();
+    if (v === 'yes') start();
+  });
+  document.body.appendChild(box);
 })();

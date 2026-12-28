@@ -48,6 +48,30 @@
     }
   });
 
+  var launch = document.querySelector('[data-launch]');
+  if (launch && today > launch.getAttribute('data-launch')) launch.hidden = true;
+
+  var form = document.getElementById('hoca-form');
+  if (form) {
+    var prog = document.getElementById('hs-prog'), hoca = document.getElementById('hs-hoca'), box = document.getElementById('hs-hoca-box');
+    var subj = form.querySelector('input[name="subject"]'), base = form.getAttribute('data-subject');
+    var fill = function () {
+      var o = prog.options[prog.selectedIndex], hosts = [];
+      try { hosts = JSON.parse(o.getAttribute('data-hosts') || '[]'); } catch (e) {}
+      hoca.length = 1;
+      hosts.forEach(function (h) { hoca.add(new Option(h, h)); });
+      box.hidden = hosts.length < 2;
+      var s = prog.value ? base + ': ' + prog.value : base;
+      form.setAttribute('data-subject', s);
+      if (subj) subj.value = s;
+    };
+    var want = new URLSearchParams(location.search).get('program');
+    Array.prototype.forEach.call(prog.options, function (o) { if (want && o.getAttribute('data-slug') === want) o.selected = true; });
+    prog.addEventListener('change', fill);
+    form.addEventListener('reset', function () { setTimeout(fill, 0); });
+    fill();
+  }
+
   var wd = (new Date(ms(today)).getUTCDay() + 6) % 7;
   Array.prototype.forEach.call(document.querySelectorAll('.pdays .sched-day'), function (s) {
     s.classList.toggle('is-today', +s.getAttribute('data-day') === wd);

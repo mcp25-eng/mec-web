@@ -53,6 +53,8 @@ export const P = {
   programlar: ['/programlar/', 'Programlarımız'],
   hocalar: ['/hocalar/', 'Hocalarımız'],
   yayinlar: ['/yayinlar/', 'Yayınlarımız'],
+  ramazanR: ['/ramazan/', 'Ramazan rehberi'],
+  hocayaSor: ['/hocaya-soru-sor/', 'Hocaya soru sor'],
 };
 
 // Her sayfanın altında gösterilecek ilgili bağlantılar
@@ -73,7 +75,7 @@ const map = {
   hac: ['kurban', 'bayram', 'kible', 'iman'],
   teravih: ['ramazan', 'imsakiye', 'vitir', 'namazDua', 'hatim'],
   bayram: ['fitre', 'kurban', 'takvim', 'cuma', 'namazDua'],
-  ramazan: ['imsakiye', 'teravih', 'oruc', 'fitre', 'bayram'],
+  ramazan: ['ramazanR', 'imsakiye', 'teravih', 'oruc', 'fitre', 'bayram'],
   oruc: ['ramazan', 'imsakiye', 'fitre', 'teravih'],
   kandil: ['takvim', 'hicri', 'dualar', 'nafile'],
   kurban: ['bayram', 'hac', 'takvim', 'zekat'],
@@ -86,7 +88,7 @@ const map = {
   sabir: ['ahlak', 'dualar', 'zikir', 'siyer'],
   ahlak: ['sabir', 'siyer', 'iman', 'zikir'],
   vakit: ['kible', 'imsakiye', 'namaz', 'namazDua', 'sefer'],
-  imsakiye: ['vakit', 'ramazan', 'oruc', 'teravih', 'fitre'],
+  imsakiye: ['ramazanR', 'vakit', 'ramazan', 'oruc', 'teravih', 'fitre'],
   kible: ['vakit', 'namaz', 'sefer', 'hac'],
   takvim: ['kandil', 'hicri', 'ramazan', 'bayram', 'kurban'],
   zekatH: ['zekat', 'fitre', 'kurban', 'ramazan'],
@@ -108,11 +110,13 @@ const extra = {
   '/dua-ve-zikir/': ['dualar', 'zikirmatik', 'esma', 'sureler'],
   '/siyer/': ['hicri', 'ahlak', 'kandil', 'iman'],
   '/ahlak-ve-manevi-hayat/': ['dualar', 'zikir', 'siyer', 'sss'],
-  '/dini-gunler/': ['takvim', 'imsakiye', 'fitre', 'hac'],
+  '/dini-gunler/': ['ramazanR', 'takvim', 'imsakiye', 'fitre', 'hac'],
   '/yayinlar/': ['programlar', 'hocalar', 'namaz', 'kuran', 'sss'],
   '/canli-yayin/': ['programlar', 'hocalar', 'yayinlar', 'vakit', 'takvim'],
   '/programlar/': ['hocalar', 'yayinlar', 'kuran', 'siyer', 'sss'],
-  '/hocalar/': ['programlar', 'yayinlar', 'sss', 'kuran'],
+  '/hocalar/': ['programlar', 'hocayaSor', 'yayinlar', 'sss', 'kuran'],
+  '/hocaya-soru-sor/': ['programlar', 'hocalar', 'sss', 'yayinlar'],
+  '/ramazan/': ['imsakiye', 'ramazan', 'oruc', 'teravih', 'fitre', 'hatim'],
   '/ekip/': ['hocalar', 'programlar', 'sss'],
   ...Object.fromEntries(programs.map((p) => [`/programlar/${p.slug}/`, [...(p.related || []), 'hocalar']])),
 };
@@ -124,6 +128,7 @@ export function relatedLinks(url) {
   let keys = byUrl[url];
   if (!keys && url.startsWith('/kuran/') && url !== '/kuran/') keys = ['hatim', 'kuranAdab', 'yasin', 'mulk', 'kehf', 'rahman', 'bakara'];
   if (!keys && url.startsWith('/namaz-vakitleri/') && url !== '/namaz-vakitleri/') keys = ['kible', 'imsakiye', 'namaz', 'abdest', 'namazDua'];
+  if (!keys && url.startsWith('/ramazan-imsakiyesi/') && url !== '/ramazan-imsakiyesi/') keys = ['ramazanR', 'oruc', 'teravih', 'fitre', 'hatim'];
   if (!keys && url.startsWith('/yayinlar/') && url !== '/yayinlar/') keys = ['programlar', 'hocalar', 'kuran', 'namaz', 'sss'];
   return (keys || []).map((k) => P[k]).filter(([u]) => u !== url);
 }

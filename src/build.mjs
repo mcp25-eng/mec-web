@@ -4,12 +4,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import { site, categories, videos, youtubeChannel, youtubeChannelId, forms } from './config.mjs';
+import { site, categories, videos, youtubeChannel, youtubeChannelId, analytics } from './config.mjs';
 import { buildExtra } from './extra.mjs';
 import { buildKuran, buildBilgi, kuranData } from './extra-kuran.mjs';
 import { buildIller, ilUrl } from './extra-iller.mjs';
 import { relatedLinks, autoLink, similar, sssExtra, P } from './links.mjs';
 import { loadVideos } from './youtube.mjs';
+import { mergeArticles, analyticsHtml, analyticsOn, analyticsName, newsletterForm, newsletterOn, newsletterName } from './content.mjs';
+import { buildRamazan, imsakiyeUrl, ramazan } from './ramazan.mjs';
 import { buildProgramlar, matchProgram, homeSection, programGrid } from './programlar.mjs';
 import { seoMakaleler } from './data/articles-seo.mjs';
 import { sss } from './data/sss.mjs';
@@ -27,13 +29,14 @@ import { sozluk } from './data/sozluk.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, '..', 'dist');
 const STATIC = path.join(__dirname, 'static');
+fs.rmSync(DIST, { recursive: true, force: true });
 
 // ------------------------------------------------------------------ yardımcılar
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const trMap = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u', İ: 'i' };
 const slugify = (s) =>
-  s.toLowerCase().replace(/[çğıöşüâîûİ]/g, (c) => trMap[c]).replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  s.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, '').replace(/İ/g, 'i').toLowerCase().replace(/[çğıöşüâîû]/g, (c) => trMap[c]).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const stripTags = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const abs = (p) => site.url + p;
 const fmtDate = (d) =>
@@ -55,7 +58,7 @@ const copyDir = (from, to) => {
 };
 
 // ------------------------------------------------------------------ veri hazırlığı
-const articles = [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler]
+const articles = mergeArticles([...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler])
   .map((a) => {
     const text = stripTags(a.body);
     const toc = [];
@@ -95,10 +98,10 @@ const tools = [
 ];
 const nav = [
   ['/', 'Anasayfa'],
-  { label: 'Yayınlar', items: [['/yayinlar/', 'Tüm Yayınlar'], ['/programlar/', 'Programlarımız'], ['/hocalar/', 'Hocalarımız'], ['/canli-yayin/', 'Canlı Yayın ve Akış']] },
+  { label: 'Yayınlar', items: [['/yayinlar/', 'Tüm Yayınlar'], ['/programlar/', 'Programlarımız'], ['/hocalar/', 'Hocalarımız'], ['/hocaya-soru-sor/', 'Hocaya Soru Sor'], ['/canli-yayin/', 'Canlı Yayın ve Akış']] },
   ['/makaleler/', 'Makaleler'],
   { label: 'Kur\'an ve Dua', items: [['/kuran/', 'Kur\'an-ı Kerim (114 Sure)'], ['/kisa-sureler/', 'Namaz Sureleri'], ['/dualar/', 'Dualar'], ['/esmaul-husna/', 'Esmaül Hüsna']] },
-  { label: 'Öğren', items: [['/soru-cevap/', 'Soru-Cevap'], ['/sozluk/', 'İslami Terimler Sözlüğü'], ['/soru-sor/', 'Soru Sor']] },
+  { label: 'Öğren', items: [['/ramazan/', `Ramazan ${ramazan.year} Rehberi`], ['/soru-cevap/', 'Soru-Cevap'], ['/sozluk/', 'İslami Terimler Sözlüğü'], ['/soru-sor/', 'Soru Sor']] },
   { label: 'Araçlar', items: tools },
   { label: 'Kurumsal', items: [['/hakkimizda/', 'Hakkımızda'], ['/ekip/', 'Ekibimiz ve İlkeler'], ['/iletisim/', 'İletişim'], ['/bulten/', 'E-posta Bülteni']] },
 ];
@@ -174,14 +177,7 @@ function newsletterBand() {
 <section class="nl-band" aria-labelledby="nl-baslik">
   <div class="wrap nl-in">
     <div><h2 id="nl-baslik">Yeni içeriklerden haberdar olun</h2><p>Makaleler, yayınlar ve kandil-bayram hatırlatmaları e-postanıza gelsin.</p></div>
-    <form class="mec-form nl-form" data-form="newsletter" data-endpoint="${esc(forms.newsletterEndpoint)}" data-mailto="${esc(site.email)}" data-subject="${esc(site.name)} Bülten Aboneliği" action="${forms.newsletterEndpoint ? esc(forms.newsletterEndpoint) : '/bulten/'}" method="post">
-      <label class="sr" for="nl-mail">E-posta adresiniz</label>
-      <input id="nl-mail" name="email" type="email" placeholder="E-posta adresiniz" required autocomplete="email">
-      ${forms.fields(site.name + ' Bülten Aboneliği')}
-      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-      <button class="btn" type="submit">Abone Ol</button>
-      <p class="form-msg small" role="status" aria-live="polite"></p>
-    </form>
+    ${newsletterForm({ id: 'nl-mail', cls: 'nl-form' })}
   </div>
 </section>`;
 }
@@ -210,6 +206,7 @@ function footer() {
       <li><a href="/esmaul-husna/">Esmaül Hüsna</a></li></ul></div>
     <div><h2>Araçlar</h2><ul>
       <li><a href="/namaz-vakitleri/">Namaz Vakitleri</a></li>
+      <li><a href="/ramazan/">Ramazan ${ramazan.year} Rehberi</a></li>
       <li><a href="/ramazan-imsakiyesi/">Ramazan İmsakiyesi</a></li>
       <li><a href="/kible-pusulasi/">Kıble Pusulası</a></li>
       <li><a href="/dini-gunler-takvimi/">Dini Günler Takvimi</a></li>
@@ -335,7 +332,7 @@ ${body}
 ${relHtml}
 </main>
 ${footer()}
-<script src="/js/main.js?v=${V.main}" defer></script>
+${analyticsHtml}<script src="/js/main.js?v=${V.main}" defer></script>
 ${scripts.map((s) => `<script src="/js/${s}?v=${(V[s] ||= cssHash('js/' + s))}" defer></script>`).join('\n')}
 </body>
 </html>`;
@@ -410,14 +407,14 @@ const videoCard = (v, big = false) => `
     <h3>${esc(v.title)}</h3>
     ${v.description ? `<p>${esc(v.description)}</p>` : ''}
     ${v.date ? `<div class="meta"><time datetime="${v.date}">${fmtDate(v.date)}</time></div>` : ''}
-    <a class="more" href="/yayinlar/${v.slug}/">Yayın sayfası${v.transcript ? ' ve metin' : ''} →</a>
+    <a class="more" href="/yayinlar/${v.slug}/">Yayın sayfası${v.summary || v.chapters?.length ? ' ve özet' : v.transcript ? ' ve metin' : ''} →</a>
   </div>
 </article>`;
 const videoLd = (v) => ({
   '@context': 'https://schema.org',
   '@type': 'VideoObject',
   name: v.title,
-  description: v.about || v.description || v.title,
+  description: v.summary || v.about || v.description || v.title,
   thumbnailUrl: [`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`],
   uploadDate: `${v.date || today0()}T12:00:00+03:00`,
   embedUrl: `https://www.youtube.com/embed/${v.id}`,
@@ -497,6 +494,7 @@ ${homeSection()}
 <section class="wrap upcoming" aria-labelledby="yakin-baslik">
   <div class="section-head"><h2 id="yakin-baslik" class="section-title">Yaklaşan Dini Günler</h2><a href="/dini-gunler-takvimi/">Tüm takvim →</a></div>
   <ol class="upcoming-list" id="upcoming" data-limit="4"><li class="muted">Takvim yükleniyor…</li></ol>
+  <a class="rbanner" href="/ramazan/"><span><strong>Ramazan ${ramazan.year} Rehberi</strong> Tarihler, ${cities.length} il için imsakiye ve günlük Ramazan programı</span><b>İncele →</b></a>
   <noscript><p class="muted">Yaklaşan dinî günleri görmek için <a href="/dini-gunler-takvimi/">Dini Günler Takvimi</a> sayfasına bakın.</p></noscript>
 </section>
 
@@ -533,6 +531,7 @@ ${homeSection()}
   <div class="section-head"><h2 id="son-baslik" class="section-title">Son Eklenen Yazılar</h2><a href="/makaleler/">Tümünü gör →</a></div>
   <div class="grid">${feat.map(card).join('')}</div>
   <div class="topics"><h3>Sık Aranan Konular</h3><ul class="chips">${articles.map((a) => `<li><a href="${a.url}">${esc(a.keywords[0])}</a></li>`).join('')}<li><a href="/dualar/">kısa dualar</a></li><li><a href="/kisa-sureler/">fatiha suresi okunuşu</a></li><li><a href="/kible-pusulasi/">kıble yönü bulma</a></li></ul></div>
+  <div class="topics"><h3>İllere Göre ${ramazan.year} İmsakiyesi</h3><ul class="chips">${['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Konya', 'Adana', 'Gaziantep', 'Kayseri', 'Diyarbakır', 'Samsun', 'Trabzon'].map((c) => `<li><a href="${imsakiyeUrl(c)}">${c} imsakiye</a></li>`).join('')}<li><a href="/ramazan-imsakiyesi/">Tüm iller →</a></li></ul></div>
   <div class="topics"><h3>İllere Göre Namaz Vakitleri</h3><ul class="chips">${['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Konya', 'Adana', 'Gaziantep', 'Kayseri', 'Diyarbakır', 'Samsun', 'Trabzon'].map((c) => `<li><a href="${ilUrl(c)}">${c} namaz vakitleri</a></li>`).join('')}<li><a href="/namaz-vakitleri/">Tüm iller →</a></li></ul></div>
 </section>
 
@@ -576,7 +575,7 @@ ${homeSection()}
           isPartOf: { '@id': abs('/#website') },
         },
       ],
-      scripts: ['prayer.js', 'home.js', 'takvim.js', 'programlar.js', ...(sortedVideos.length ? ['yt.js'] : [])],
+      scripts: ['prayer.js', 'home.js', 'takvim.js', 'programlar.js', 'countdown.js', ...(sortedVideos.length ? ['yt.js'] : [])],
     })
   );
   addPage('/', today, 1.0, 'daily');
@@ -1366,10 +1365,16 @@ simplePage({
 <p>${esc(site.name)} olarak ziyaretçilerimizin gizliliğine saygı duyuyoruz. Bu sayfa, sitemizi kullanırken hangi bilgilerin işlendiğini açıklar.</p>
 <h2>Toplanan Bilgiler</h2>
 <p>Sitemiz, kayıt veya üyelik gerektirmez ve kişisel verilerinizi doğrudan toplamaz. Namaz vakitleri için seçtiğiniz şehir ve zikirmatik sayacınız yalnızca <strong>sizin tarayıcınızın yerel deposunda</strong> (localStorage) saklanır; sunucularımıza gönderilmez.</p>
+<h2>Formlar</h2>
+<p>Soru formlarına yazdığınız bilgiler, size dönüş yapabilmemiz ve yayınlarımızda değerlendirebilmemiz için Web3Forms hizmeti aracılığıyla e-posta adresimize iletilir. Bülten için verdiğiniz e-posta adresi yalnızca bülten gönderimi amacıyla ${newsletterOn ? `${newsletterName} hizmetinde saklanır; dilediğiniz zaman abonelikten çıkabilirsiniz` : 'bize iletilir; dilediğiniz zaman abonelikten çıkmak için bize yazabilirsiniz'}.</p>
 <h2>Üçüncü Taraf Hizmetler</h2>
-<p>Namaz vakitleri, Aladhan (aladhan.com) servisinden alınır. Bu istek sırasında seçtiğiniz şehir adı ve IP adresiniz ilgili servise iletilir. Sitemize ileride istatistik veya reklam hizmetleri eklenirse bu politika güncellenecektir.</p>
-<h2>Çerezler</h2>
-<p>Sitemiz zorunlu çerez kullanmaz. İstatistik veya reklam amaçlı çerezler eklenirse, ziyaretçilerimiz bilgilendirilecek ve gerekli izinler alınacaktır.</p>
+<p>Namaz vakitleri, Aladhan (aladhan.com) servisinden alınır. Bu istek sırasında seçtiğiniz şehir adı ve IP adresiniz ilgili servise iletilir. Kur'an-ı Kerim ses kayıtları Islamic Network (cdn.islamic.network) üzerinden, videolar YouTube üzerinden oynatılır.</p>
+<h2>İstatistik ve Çerezler</h2>
+<p>${analyticsOn
+    ? analytics.provider === 'ga4'
+      ? 'Ziyaret istatistikleri için Google Analytics kullanıyoruz. Bu hizmet yalnızca onay vermeniz hâlinde çalışır ve çerez kullanır. Onayınızı tarayıcı verilerinizi temizleyerek geri alabilirsiniz.'
+      : `Ziyaret istatistikleri için çerez kullanmayan ${analyticsName} hizmetini kullanıyoruz. Hangi sayfaların ziyaret edildiği toplu olarak ölçülür.`
+    : 'Sitemiz zorunlu çerez kullanmaz. İstatistik veya reklam amaçlı çerezler eklenirse, ziyaretçilerimiz bilgilendirilecek ve gerekli izinler alınacaktır.'}</p>
 <h2>Haklarınız</h2>
 <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki haklarınız için <a href="/iletisim/">iletişim</a> sayfamızdan bize ulaşabilirsiniz.</p>
 <p class="muted small">Son güncelleme: ${fmtDate(today)}</p>`,
@@ -1377,7 +1382,7 @@ simplePage({
 
 // ---- Ek modüller (Kur'an, soru-cevap, sözlük, araçlar, canlı yayın, programlar, formlar, ekip)
 const extraCtx = { layout, write, addPage, esc, abs, slugify, stripTags, breadcrumbHtml, breadcrumbLd, faqHtml, faqLd, icon, studioFig, videoCard, videoLd, sortedVideos, fmtDate, today, articles, site };
-const extraSearch = [...buildKuran(extraCtx), ...buildBilgi(extraCtx), ...buildExtra(extraCtx), ...buildProgramlar(extraCtx), ...buildIller(extraCtx)];
+const extraSearch = [...buildKuran(extraCtx), ...buildBilgi(extraCtx), ...buildExtra(extraCtx), ...buildProgramlar(extraCtx), ...buildIller(extraCtx), ...buildRamazan(extraCtx)];
 
 // ---- 404
 write(

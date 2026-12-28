@@ -8,6 +8,15 @@ export const SNAPSHOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 
 const unxml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
 const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? unxml(m[1]).trim() : ''; };
 
+// "05:30 Konu" veya "1:02:10 - Konu" satırları
+const CH = /^\s*[([]?((?:\d{1,2}:)?\d{1,2}:\d{2})[)\]]?\s*[-–—:|.]?\s*(.+)$/;
+export const toSec = (t) => String(t).split(':').reduce((s, x) => s * 60 + (parseInt(x, 10) || 0), 0);
+export function parseChapters(text) {
+  const list = String(text || '').split(/\n+/).map((l) => l.match(CH)).filter(Boolean)
+    .map((m) => ({ t: m[1], title: m[2].trim() })).filter((c) => c.title && !/^https?:/.test(c.title));
+  return list.length >= 2 ? list : [];
+}
+
 function clean(desc) {
   const body = desc.split(/\n\s*(?:Resmi Web|Sosyal Medya|Web ?site)/i)[0];
   return body
@@ -27,13 +36,16 @@ function short(text) {
 
 export function parseFeed(xml) {
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => {
-    const about = clean(tag(e, 'media:description'));
+    const raw = tag(e, 'media:description');
+    const chapters = parseChapters(raw);
+    const about = clean(chapters.length ? raw.split('\n').filter((l) => !CH.test(l)).join('\n') : raw);
     const title = tag(e, 'title').replace(/\s*[|–-]\s*MEC(\s*Mecra)?\s*$/i, '').trim();
     return {
       id: tag(e, 'yt:videoId'),
       title,
       description: short(about) || `${title} – MEC Mecra yayını.`,
       about,
+      ...(chapters.length ? { chapters } : {}),
       date: tag(e, 'published').slice(0, 10),
       category: /\/shorts\//.test(e) ? 'Kısa Video' : 'Yayın',
       short: /\/shorts\//.test(e),
@@ -53,8 +65,11 @@ export const readSnapshot = () => (fs.existsSync(SNAPSHOT) ? JSON.parse(fs.readF
 
 export function merge(...lists) {
   const m = new Map();
-  for (const l of lists) for (const v of l) m.set(v.id, { ...m.get(v.id), ...v });
-  const all = [...m.values()];
+  for (const l of lists) for (const v of l) {
+    const filled = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x != null && !(Array.isArray(x) && !x.length)));
+    m.set(v.id, { ...m.get(v.id), ...filled });
+  }
+  const all = [...m.values()].filter((v) => !v.hidden);
   const longTitles = new Set(all.filter((v) => !v.short).map((v) => v.title.toLocaleLowerCase('tr')));
   // Aynı başlıklı uzun videosu olan kısa videoları tekrar göstermeyelim
   return all.filter((v) => !(v.short && longTitles.has(v.title.toLocaleLowerCase('tr')))).sort((a, b) => (b.date || '').localeCompare(a.date || ''));

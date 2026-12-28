@@ -81,6 +81,7 @@ export function buildIller(ctx) {
     <h2>${esc(n)} İçin Kıble Yönü ve Gündüz Süresi</h2>
     <p>${esc(da(n))} bugün güneşin doğuşu saat ${t0.Sunrise}, akşam vaktinin girişi saat ${t0.Maghrib} olarak hesaplanmıştır; gündüz süresi yaklaşık ${dur(mins(t0.Maghrib) - mins(t0.Sunrise))} olur.${rel}</p>
     <p>${esc(n)} il merkezinden kıble yönü kuzeyden saat yönünde <strong>${q.bearing.toFixed(1)}°</strong> (${dirName(q.bearing)}) açısındadır. Kâbe'ye kuş uçuşu uzaklık yaklaşık ${Math.round(q.km).toLocaleString('tr-TR')} km'dir. Telefonunuzla kıbleyi bulmak için <a href="/kible-pusulasi/">kıble pusulasını</a> kullanabilirsiniz.</p>
+    <p>Ramazan boyunca sahur ve iftar vakitleri için <a href="/ramazan-imsakiyesi/${ilSlug(n)}/">${esc(n)} Ramazan imsakiyesi</a> sayfasına bakabilirsiniz.</p>
     ${faqHtml(faq, `${n} Namaz Vakitleri Hakkında Sorular`)}
     <h2>${esc(n)} Yakınındaki İller</h2>
     <ul class="chips">${near.map((c) => `<li><a href="${ilUrl(c.n)}">${esc(c.n)} namaz vakitleri</a></li>`).join('')}<li><a href="/namaz-vakitleri/">Tüm iller</a></li></ul>
