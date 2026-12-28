@@ -60,4 +60,28 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); outl
 #busy { position: fixed; inset: 0; background: rgba(8,36,43,.55); display: grid; place-content: center; justify-items: center; color: #fff; z-index: 30; }
 #busy span { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,.3); border-top-color: var(--gold); border-radius: 50%; animation: r .8s linear infinite; }
 @keyframes r { to { transform: rotate(360deg); } }
-@media (max-width: 800px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; } nav { grid-template-columns: 1fr 1fr; } }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.wide { width: 100%; }
+.narrow { max-width: 520px; }
+.filters { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.filters .search { margin: 0; flex: 1 1 220px; }
+.filters select { width: auto; margin: 0; }
+.toolbar .sp { flex: 1; }
+.pv { margin-top: .3rem; padding: 1.2rem 1.5rem; border: 1px solid var(--line); border-radius: 6px; background: #fcfbf8; font-size: 1rem; font-weight: 400; min-height: 380px; }
+.pv h1 { font-size: 1.6rem; }
+.pv h2 { margin-top: 1.5rem; }
+.pv blockquote { margin: 1rem 0; padding: .2rem 1rem; border-left: 3px solid var(--gold); background: #fbf6ea; }
+#who b { display: block; color: #fff; }
+#who small { color: var(--gold); }
+#pending:empty { display: none; }
+body.out { display: grid; grid-template-columns: 1fr; place-items: center; background: linear-gradient(135deg, #08242b, #0c3d46 60%, #0d5c66); padding: 1rem; }
+body.out aside { display: none; }
+body.out main { max-width: 420px; padding: 0; }
+.login { background: #fff; border-radius: 12px; padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.3); border-top: 4px solid var(--gold); }
+.login .brand { margin-bottom: 1.4rem; }
+.login .brand b { color: var(--navy); }
+.login .brand small { color: var(--teal); }
+.login h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+.lerr { color: #a3261d; font-size: .9rem; margin: 0 0 .8rem; }
+.lerr:empty { display: none; }
+@media (max-width: 800px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; gap: .7rem; padding: .8rem 1rem; } nav { display: flex; overflow-x: auto; } nav button { white-space: nowrap; flex: none; } .pub { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; } .pub p { flex-basis: 100%; } .pub .btn { margin-left: auto; padding: .35rem .8rem; } main { padding: 1.2rem 1rem; } .head { margin-bottom: 1rem; } .head .sub { margin: 0; } .card { padding: 1rem; } .row { flex-wrap: wrap; gap: .5rem; padding: .7rem .8rem; } .row .t { flex-basis: calc(100% - 110px); } .row .btn { margin-top: .1rem; } .login { padding: 1.4rem; } #toast { left: 1rem; } }

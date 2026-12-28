@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { fail, cleanSite, applyArticle, decodePhoto, PHOTO_RE } from './validate.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -31,70 +32,6 @@ const save = (f, d) => { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stri
 const run = (cmd, args) => new Promise((res) => execFile(cmd, args, { cwd: ROOT, windowsHide: true, maxBuffer: 10e6 }, (err, out, errOut) => res({ ok: !err, out: (out + errOut).trim() })));
 const node = (f) => run(process.execPath, [f]);
 
-const str = (v, max = 5000) => String(v ?? '').trim().slice(0, max);
-const slug = (v) => str(v, 100).replace(/İ/g, 'i').toLowerCase().replace(/[çğıöşüâîû]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[c]).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const list = (v) => (Array.isArray(v) ? v : String(v || '').split('\n')).map((x) => str(x, 1000)).filter(Boolean);
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d));
-const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length)));
-const fail = (m) => { throw Object.assign(new Error(m), { user: true }); };
-const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-const ytId = (v) => { const s = str(v, 200); const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : /^[\w-]{11}$/.test(s) ? s : ''; };
-
-function cleanSite(d) {
-  const prev = read(SITE);
-  const seen = new Set();
-  const uniq = (s) => { let x = s || 'kayit', i = 2; while (seen.has(x)) x = `${s}-${i++}`; seen.add(x); return x; };
-  const hocalar = (d.hocalar || []).map((h) => {
-    const name = str(h.name, 100) || fail('Hoca adı boş olamaz.');
-    const photo = str(h.photo, 200);
-    return clean({ slug: uniq(slug(h.slug || name)), name, instagram: str(h.instagram, 100).replace(/^.*instagram\.com\//, '').replace(/^@|\/.*$/g, '').replace(/[^\w.]/g, ''), photo: /^\/img\/hocalar\/[\w.-]+$/.test(photo) ? photo : '', bio: str(h.bio, 1500) });
-  });
-  seen.clear();
-  const hs = new Set(hocalar.map((h) => h.slug));
-  const programs = (d.programs || []).map((p) => {
-    const name = str(p.name, 100) || fail('Program adı boş olamaz.');
-    if (!DAYS.includes(p.day)) fail(`${name}: yayın günü seçin.`);
-    if (!isDate(p.start)) fail(`${name}: ilk yayın tarihini seçin.`);
-    const time = str(p.time, 5);
-    return clean({ slug: uniq(slug(p.slug || name)), name, day: p.day, start: p.start, time: /^\d{2}:\d{2}$/.test(time) ? time : '', icon: str(p.icon, 20) || 'star', hosts: list(p.hosts).filter((h) => hs.has(h)), description: str(p.description, 600), related: list(p.related) });
-  });
-  const videos = (d.videos || []).map((v) => {
-    const id = ytId(v.id) || fail('Geçerli bir YouTube bağlantısı girin.');
-    const chapters = (v.chapters || []).map((c) => ({ t: str(c.t, 10), title: str(c.title, 200) })).filter((c) => /^(\d{1,2}:)?\d{1,2}:\d{2}$/.test(c.t) && c.title);
-    return clean({ id, title: str(v.title, 200), description: str(v.description, 300), date: isDate(v.date) ? v.date : '', category: str(v.category, 60), slug: slug(v.slug), program: str(v.program, 100), summary: str(v.summary, 20000), takeaways: list(v.takeaways), chapters, transcript: str(v.transcript, 200000), hidden: v.hidden ? true : '' });
-  });
-  const a = d.analytics || {}, n = d.newsletter || {};
-  if (a.provider && !str(a.id)) fail('İstatistik servisinin kimliğini yazın.');
-  const analytics = ['ga4', 'goatcounter', 'cloudflare', 'umami'].includes(a.provider) && str(a.id) ? { provider: a.provider, id: str(a.id, 100).replace(/[^\w-]/g, '') } : { provider: '', id: '' };
-  const action = str(n.action, 500);
-  if (n.provider && !/^https:\/\//.test(action)) fail('Bülten form adresi https:// ile başlamalı.');
-  const newsletter = ['buttondown', 'mailerlite', 'brevo', 'mailchimp'].includes(n.provider) && action ? { provider: n.provider, action } : { provider: '', action: '' };
-  const liveId = str(d.live?.videoId) ? ytId(d.live.videoId) || fail('Canlı yayın bağlantısı geçersiz.') : '';
-  const amount = parseFloat(d.fitre?.amount), year = parseInt(d.fitre?.year, 10);
-  return { ...prev, hocalar, programs, videos, programCycle: [7, 14].includes(+d.programCycle) ? +d.programCycle : 7, live: { videoId: liveId, note: str(d.live?.note, 200) }, fitre: { amount: amount > 0 ? amount : null, year: year > 2000 ? year : null }, analytics, newsletter };
-}
-
-function cleanArticles(arr) {
-  const baseSlugs = new Map(base.map((a) => [a.slug, a]));
-  const cats = new Set(categories.map((c) => c.slug));
-  const seen = new Set();
-  return arr.map((a) => {
-    const title = str(a.title, 160) || fail('Makale başlığı boş olamaz.');
-    const s = slug(a.slug || title);
-    if (!s || seen.has(s)) fail(`"${title}" için adres kullanılamıyor.`);
-    seen.add(s);
-    const b = baseSlugs.get(s);
-    const category = b ? b.category : a.category;
-    if (!cats.has(category)) fail(`"${title}": kategori seçin.`);
-    const description = str(a.description, 300) || fail(`"${title}": kısa açıklama yazın.`);
-    const date = isDate(a.date) ? a.date : new Date().toISOString().slice(0, 10);
-    const out = { slug: s, category, title, description, summary: str(a.summary, 300) || description, keywords: list(a.keywords), date, ...(isDate(a.updated) ? { updated: a.updated } : {}), faq: (a.faq || []).map((f) => ({ q: str(f.q, 300), a: str(f.a, 3000) })).filter((f) => f.q && f.a), sources: list(a.sources) };
-    if (a.text != null) { out.text = str(a.text, 200000); if (!out.text) fail(`"${title}": makale metni boş olamaz.`); }
-    else if (!b) fail(`"${title}": makale metni boş olamaz.`);
-    return out;
-  });
-}
-
 async function build() {
   const b = await node('src/build.mjs');
   if (!b.ok) return b;
@@ -112,15 +49,28 @@ async function saveAndBuild(file, data) {
 
 const pending = async () => (await run('git', ['status', '--porcelain', '--', ...PUBLISH_PATHS])).out.split('\n').filter(Boolean).length;
 
+const meta = { base: base.map(({ body, ...a }) => a), categories: categories.map((c) => ({ slug: c.slug, name: c.name })) };
+const rev = (d) => crypto.createHash('sha256').update(JSON.stringify(d)).digest('hex');
+const LOCAL = { username: '', role: 'admin' };
+
 const api = {
-  'GET /api/state': async () => ({
-    site: read(SITE), articles: read(ARTS),
-    base: base.map(({ body, ...a }) => a),
-    categories: categories.map((c) => ({ slug: c.slug, name: c.name })),
-    youtube: readSnapshot(), pending: await pending(), preview: `http://127.0.0.1:${PREVIEW}`, live: site.url,
-  }),
+  'GET /api/state': async () => {
+    const s = read(SITE);
+    return { site: s, rev: rev(s), articles: read(ARTS), ...meta, youtube: readSnapshot(), pending: await pending(), preview: `http://127.0.0.1:${PREVIEW}`, live: site.url };
+  },
   'POST /api/site': async (d) => {
-    const data = cleanSite(d);
+    const prev = read(SITE);
+    if (d.rev !== rev(prev)) fail('Site içeriği başka bir yerden değiştirildi. Sayfayı yenileyip tekrar deneyin.');
+    const data = cleanSite(d.site || {}, prev);
+    for (const h of data.hocalar) {
+      if (!h.photo) continue;
+      const name = h.photo.match(PHOTO_RE)[1];
+      if (d.photos?.[h.photo]) {
+        const p = decodePhoto(d.photos[h.photo]);
+        fs.mkdirSync(PHOTOS, { recursive: true });
+        fs.writeFileSync(path.join(PHOTOS, name), p.bytes);
+      } else if (!fs.existsSync(path.join(PHOTOS, name))) delete h.photo;
+    }
     const r = await saveAndBuild(SITE, data);
     if (fs.existsSync(PHOTOS)) {
       const used = new Set(data.hocalar.map((h) => h.photo && path.basename(h.photo)));
@@ -131,21 +81,13 @@ const api = {
     }
     return r;
   },
-  'POST /api/articles': async (d) => saveAndBuild(ARTS, cleanArticles(d)),
+  'POST /api/article': async (d) => saveAndBuild(ARTS, applyArticle(read(ARTS), d, meta, LOCAL).list),
+  'POST /api/article/delete': async (d) => saveAndBuild(ARTS, applyArticle(read(ARTS), d, meta, LOCAL, true).list),
   'POST /api/youtube': async () => {
     const l = merge(readSnapshot(), await fetchFeed(youtubeChannelId));
     fs.writeFileSync(SNAPSHOT, JSON.stringify(l, null, 2) + '\n');
     await node('src/build.mjs');
     return { count: l.length };
-  },
-  'POST /api/photo': async (d) => {
-    const m = String(d.data || '').match(/^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/) || fail('Fotoğraf okunamadı.');
-    const buf = Buffer.from(m[1], 'base64');
-    if (buf.subarray(8, 12).toString() !== 'WEBP') fail('Fotoğraf okunamadı.');
-    fs.mkdirSync(PHOTOS, { recursive: true });
-    const name = `${slug(d.name) || 'hoca'}-${Date.now().toString(36)}.webp`;
-    fs.writeFileSync(path.join(PHOTOS, name), buf);
-    return { path: `/img/hocalar/${name}` };
   },
   'POST /api/publish': async () => {
     const paths = [];
@@ -200,6 +142,7 @@ const admin = http.createServer(async (req, res) => {
     return res.end(fs.readFileSync(path.join(HERE, 'index.html'), 'utf8').replace('__TOKEN__', TOKEN));
   }
   if (url.startsWith('/img/')) return serve(path.join(ROOT, 'src', 'static'), url, res);
+  if (url === '/text.js') { res.writeHead(200, { 'Content-Type': types['.js'], 'Cache-Control': 'no-store' }); return res.end(fs.readFileSync(path.join(HERE, 'text.mjs'))); }
   if (['/admin.js', '/admin.css'].includes(url)) return serve(HERE, url, res);
   res.writeHead(404); res.end();
 });

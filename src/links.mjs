@@ -130,7 +130,7 @@ export function relatedLinks(url) {
   if (!keys && url.startsWith('/namaz-vakitleri/') && url !== '/namaz-vakitleri/') keys = ['kible', 'imsakiye', 'namaz', 'abdest', 'namazDua'];
   if (!keys && url.startsWith('/ramazan-imsakiyesi/') && url !== '/ramazan-imsakiyesi/') keys = ['ramazanR', 'oruc', 'teravih', 'fitre', 'hatim'];
   if (!keys && url.startsWith('/yayinlar/') && url !== '/yayinlar/') keys = ['programlar', 'hocalar', 'kuran', 'namaz', 'sss'];
-  return (keys || []).map((k) => P[k]).filter(([u]) => u !== url);
+  return (keys || []).map((k) => P[k]).filter((l) => l && l[0] !== url);
 }
 
 // Soru-Cevap sayfalarına eklenen makale bağlantıları

@@ -122,6 +122,9 @@ export const analytics = content.analytics || { provider: '', id: '' };
 // Bülten servisi: provider 'buttondown' | 'mailerlite' | 'brevo' | 'mailchimp', action: form adresi
 export const newsletter = content.newsletter || { provider: '', action: '' };
 
+// Çevrimiçi yönetim paneli (/yonetim) servis adresi. Boşsa sayfa oluşturulmaz.
+export const adminApi = (process.env.ADMIN_API || 'https://mec-yonetim.mecmedya.workers.dev').replace(/\/+$/, '');
+
 // ============================================================
 //  FORMLAR (Soru Sor / Bülten)
 //  Web3Forms: mailler site e-postasına (info@mecmedya.org) düşer. Anahtar herkese açıktır (yalnızca bu adrese gönderim yapar).

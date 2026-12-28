@@ -1,0 +1,20 @@
+name = "mec-yonetim"
+main = "index.mjs"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+SITE_URL = "https://mecmedya.org"
+ALLOWED_ORIGINS = "https://mecmedya.org"
+REPO = "mcp25-eng/mec-web"
+BRANCH = "main"
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+# Gizli değerler (wrangler secret put): GITHUB_TOKEN, SECRET, SETUP_CODE

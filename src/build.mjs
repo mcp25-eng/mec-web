@@ -4,12 +4,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import { site, categories, videos, youtubeChannel, youtubeChannelId, analytics } from './config.mjs';
+import { site, categories, videos, youtubeChannel, youtubeChannelId, analytics, adminApi, panelArticles } from './config.mjs';
 import { buildExtra } from './extra.mjs';
 import { buildKuran, buildBilgi, kuranData } from './extra-kuran.mjs';
 import { buildIller, ilUrl } from './extra-iller.mjs';
 import { relatedLinks, autoLink, similar, sssExtra, P } from './links.mjs';
-import { loadVideos } from './youtube.mjs';
+import { loadVideos, readSnapshot } from './youtube.mjs';
 import { mergeArticles, analyticsHtml, analyticsOn, analyticsName, newsletterForm, newsletterOn, newsletterName } from './content.mjs';
 import { buildRamazan, imsakiyeUrl, ramazan } from './ramazan.mjs';
 import { buildProgramlar, matchProgram, homeSection, programGrid } from './programlar.mjs';
@@ -386,7 +386,8 @@ const card = (a) => `
 </article>`;
 
 const usedSlugs = new Set();
-const sortedVideos = (await loadVideos(youtubeChannelId, videos))
+const loadedVideos = await loadVideos(youtubeChannelId, videos);
+const sortedVideos = loadedVideos
   .filter((v) => v.title)
   .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
   .map((v) => {
@@ -530,7 +531,7 @@ ${homeSection()}
 <section class="wrap section" aria-labelledby="son-baslik">
   <div class="section-head"><h2 id="son-baslik" class="section-title">Son Eklenen Yazılar</h2><a href="/makaleler/">Tümünü gör →</a></div>
   <div class="grid">${feat.map(card).join('')}</div>
-  <div class="topics"><h3>Sık Aranan Konular</h3><ul class="chips">${articles.map((a) => `<li><a href="${a.url}">${esc(a.keywords[0])}</a></li>`).join('')}<li><a href="/dualar/">kısa dualar</a></li><li><a href="/kisa-sureler/">fatiha suresi okunuşu</a></li><li><a href="/kible-pusulasi/">kıble yönü bulma</a></li></ul></div>
+  <div class="topics"><h3>Sık Aranan Konular</h3><ul class="chips">${articles.slice(0, 30).map((a) => `<li><a href="${a.url}">${esc(a.keywords[0])}</a></li>`).join('')}<li><a href="/dualar/">kısa dualar</a></li><li><a href="/kisa-sureler/">fatiha suresi okunuşu</a></li><li><a href="/kible-pusulasi/">kıble yönü bulma</a></li></ul></div>
   <div class="topics"><h3>İllere Göre ${ramazan.year} İmsakiyesi</h3><ul class="chips">${['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Konya', 'Adana', 'Gaziantep', 'Kayseri', 'Diyarbakır', 'Samsun', 'Trabzon'].map((c) => `<li><a href="${imsakiyeUrl(c)}">${c} imsakiye</a></li>`).join('')}<li><a href="/ramazan-imsakiyesi/">Tüm iller →</a></li></ul></div>
   <div class="topics"><h3>İllere Göre Namaz Vakitleri</h3><ul class="chips">${['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Konya', 'Adana', 'Gaziantep', 'Kayseri', 'Diyarbakır', 'Samsun', 'Trabzon'].map((c) => `<li><a href="${ilUrl(c)}">${c} namaz vakitleri</a></li>`).join('')}<li><a href="/namaz-vakitleri/">Tüm iller →</a></li></ul></div>
 </section>
@@ -1542,8 +1543,73 @@ write(
 `
 );
 
+// ------------------------------------------------------------------ çevrimiçi yönetim paneli
+if (adminApi) {
+  const ADM = path.join(__dirname, '..', 'admin');
+  const asset = (from, to) => {
+    const buf = fs.readFileSync(path.join(ADM, from));
+    write(`yonetim/${to}`, buf);
+    return `/yonetim/${to}?v=${crypto.createHash('md5').update(buf).digest('hex').slice(0, 8)}`;
+  };
+  const css = asset('admin.css', 'admin.css'), js = asset('admin.js', 'admin.js');
+  asset('text.mjs', 'text.js');
+  const manual = new Set(videos.map((v) => v.id));
+  const yt = new Map(readSnapshot().map((v) => [v.id, v]));
+  for (const v of loadedVideos) if (!manual.has(v.id)) yt.set(v.id, v);
+  write('yonetim/meta.json', JSON.stringify({
+    base: [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler].map(({ body, ...a }) => a),
+    categories: categories.map((c) => ({ slug: c.slug, name: c.name })),
+    youtube: [...yt.values()].map(({ id, title, date, chapters }) => ({ id, title, date, ...(chapters ? { chapters } : {}) })),
+  }));
+  const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://raw.githubusercontent.com; connect-src 'self' ${new URL(adminApi).origin}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  write('yonetim/index.html', `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="api" content="${esc(adminApi)}">
+<title>MEC Yönetim Paneli</title>
+<link rel="icon" href="/img/favicon-32.png">
+<link rel="stylesheet" href="${css}">
+</head>
+<body class="out">
+<aside>
+  <div class="brand"><img src="/img/logo-96.webp" width="40" height="40" alt=""><div><b>MEC</b><small>Yönetim Paneli</small></div></div>
+  <nav id="nav" aria-label="Yönetim menüsü"></nav>
+  <div class="pub">
+    <p id="pending" role="status"></p>
+    <div id="who"></div>
+    <a id="live" href="/" target="_blank" rel="noopener">Siteyi aç</a>
+    <button class="btn gold" id="logout" type="button">Çıkış yap</button>
+  </div>
+</aside>
+<main id="app"><p>Yükleniyor…</p></main>
+<div id="toast" role="status" hidden></div>
+<div id="busy" hidden><span></span><p id="busy-t"></p></div>
+<script src="${js}"></script>
+</body>
+</html>`);
+}
+
 // ------------------------------------------------------------------ statik dosyalar
 copyDir(STATIC, DIST);
+
+// Panelden eklenen makalelerdeki geçersiz site içi bağlantılar yayını durdurmasın
+for (const a of panelArticles) {
+  if (a.text == null || a.draft) continue;
+  const file = path.join(DIST, a.category, a.slug, 'index.html');
+  if (!fs.existsSync(file)) continue;
+  const html = fs.readFileSync(file, 'utf8');
+  const fixed = html.replace(/<a href="(\/[^"]*)">([\s\S]*?)<\/a>/g, (m, href, inner) => {
+    const u = href.split(/[?#]/)[0];
+    const t = path.join(DIST, u, u.endsWith('/') ? 'index.html' : '');
+    return t.startsWith(DIST) && fs.existsSync(t) ? m : inner;
+  });
+  if (fixed !== html) fs.writeFileSync(file, fixed);
+}
 for (const f of ['logo-original.png', 'studio-masa.jpg', 'studio-genel.jpg', 'og-image.png']) fs.rmSync(path.join(DIST, 'img', f), { force: true });
 
 // Service worker (çevrimdışı destek + hızlı yükleme)
@@ -1560,7 +1626,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || url.pathname.startsWith('/yonetim')) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); return r; }).catch(() => caches.match(req).then((m) => m || caches.match('/offline.html'))));
     return;
