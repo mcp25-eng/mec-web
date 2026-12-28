@@ -26,7 +26,7 @@ export const site = {
   // IndexNow (Bing, Yandex vb.) anahtarı — /<anahtar>.txt olarak yayınlanır, yeni içerikte otomatik bildirilir
   indexNowKey: '1485b5e6b913f59fdf097da11b3dc1f8',
   // Google Search Console doğrulama kodu (isteğe bağlı)
-  googleVerification: '',
+  googleVerification: 'iOT0MKLFbcO_QafYVVioFpplEVBu_tXV20fErAefGTQ',
 };
 
 // ============================================================
