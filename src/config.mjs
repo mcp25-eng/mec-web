@@ -129,12 +129,12 @@ export const hocalar = [
 // ============================================================
 //  PROGRAMLAR (seri sayfaları)
 //  day: yayın günü, start: ilk yayın tarihi, hosts: hocalar listesindeki slug'lar
-//  programCycle: aynı programın kaç günde bir yayınlandığı (iki haftada bir = 14)
+//  programCycle: aynı programın kaç günde bir yayınlandığı (haftada bir = 7)
 //  Başlığında program adı geçen YouTube videoları programa otomatik bağlanır.
 //  Elle bağlamak için videos kaydına  program: 'fikhen'  ekleyin.
 //  Her videoya isteğe bağlı  transcript: 'Metin…\n\nİkinci paragraf…'  ve  slug  ekleyebilirsiniz.
 // ============================================================
-export const programCycle = 14;
+export const programCycle = 7;
 export const programs = [
   {
     slug: 'bir-derdimiz-var', name: 'Bir Derdimiz Var', day: 'Cuma', start: '2027-01-01', icon: 'heart',

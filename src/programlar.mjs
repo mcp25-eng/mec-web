@@ -67,7 +67,7 @@ export function programCard(p, today = trToday()) {
   return `<article class="pcard" data-start="${p.start}" data-cycle="${programCycle}">
   <div class="pcard-top">
     <span class="pcard-ic">${pIcon(p, 34)}</span>
-    <span class="pcard-day">${esc(p.day)} Günleri</span>
+    <span class="pcard-day">${esc(dayLabel(p))}</span>
     <h3><a href="${pUrl(p)}">${esc(p.name)}</a></h3>
   </div>
   <div class="pcard-body">
@@ -89,14 +89,15 @@ export function hocaCard(h, withId = false) {
   <h3>${esc(h.name)}</h3>
   <p class="hoca-p">${ps.map((p) => `<a href="${pUrl(p)}">${esc(p.name)}</a>`).join('<span aria-hidden="true"> · </span>')}</p>
   ${h.bio ? `<p class="hoca-bio">${esc(h.bio)}</p>` : ''}
-  ${h.instagram ? igLink(h, 'ig-btn') : ps[0] ? `<a class="ig ig-btn" href="${pUrl(ps[0])}">${calIcon}<span>${esc(ps[0].day)} Günleri</span></a>` : ''}
+  ${h.instagram ? igLink(h, 'ig-btn') : ps[0] ? `<a class="ig ig-btn" href="${pUrl(ps[0])}">${calIcon}<span>${esc(dayLabel(ps[0]))}</span></a>` : ''}
 </article>`;
 }
 export const hocaGrid = (list = hocalar, withId = false) => `<div class="hgrid${list.length < 3 ? ' hgrid-few' : ''}">${list.map((h) => hocaCard(h, withId)).join('')}</div>`;
 
 export function calendar(today = trToday()) {
   const data = programs.map((p) => ({ n: p.name, u: pUrl(p), s: p.start, h: hostNames(p) }));
-  return `<ol class="pcal" data-cycle="${programCycle}" data-programs="${esc(JSON.stringify(data))}">${upcoming(today).map(({ p, date }, i) => `<li${i === 0 ? ' class="is-next"' : ''}><a href="${pUrl(p)}"><span class="ud"><b>${fmt(date, { day: 'numeric' })}</b><span>${fmt(date, { month: 'short' })}</span></span><span class="ut"><strong>${esc(p.name)}</strong><span>${esc(p.day)}${date === p.start ? ' · İlk yayın' : ''}</span><span>${esc(hostNames(p))}</span></span></a></li>`).join('')}</ol>`;
+  const list = upcoming(today);
+  return `<ol class="pcal" data-cycle="${programCycle}" data-programs="${esc(JSON.stringify(data))}">${list.map(({ p, date }) => `<li${date === list[0].date ? ' class="is-next"' : ''}><a href="${pUrl(p)}"><span class="ud"><b>${fmt(date, { day: 'numeric' })}</b><span>${fmt(date, { month: 'short' })}</span></span><span class="ut"><strong>${esc(p.name)}</strong><span>${esc(p.day)}${date === p.start ? ' · İlk yayın' : ''}</span><span>${esc(hostNames(p))}</span></span></a></li>`).join('')}</ol>`;
 }
 
 export function weekDays() {
@@ -104,12 +105,16 @@ export function weekDays() {
 }
 
 export function nextLine(today = trToday()) {
-  const { p, date } = upcoming(today)[0];
-  return `Sıradaki program: ${p.name} · ${longDate(date)}`;
+  const list = upcoming(today);
+  const { date } = list[0];
+  const names = list.filter((x) => x.date === date).map((x) => x.p.name);
+  return `${names.length > 1 ? 'Sıradaki programlar' : 'Sıradaki program'}: ${joinNames(names)} · ${longDate(date)}`;
 }
 
 const cycleText = programCycle === 7 ? 'her hafta' : programCycle === 14 ? 'iki haftada bir' : `${programCycle} günde bir`;
 export const cycleNote = `Programlarımız Pazartesi, Çarşamba ve Cuma günleri yayınlanır. Her program ${cycleText} yeni bölümüyle sizlerle.`;
+const weekly = programCycle === 7 ? 'Her ' : '';
+const dayLabel = (p) => (weekly ? `Her ${p.day}` : `${p.day} Günleri`);
 
 export function homeSection() {
   const today = trToday();
@@ -153,8 +158,9 @@ export function buildProgramlar(ctx) {
     const hs = hostsOf(p);
     const crumbs = [['/', 'Anasayfa'], ['/programlar/', 'Programlar'], [pUrl(p), p.name]];
     const next = nextOf(p, now);
-    const desc = `${p.name}: ${hostNames(p)} ile ${p.day} günleri MEC'te. ${p.description}`;
-    const meta = desc.length <= 160 ? desc : `${p.name} programı, ${hostNames(p)} ile ${p.day} günleri MEC'te yayınlanıyor. Yayın takvimi ve bölümler.`;
+    const when = weekly ? `her ${p.day}` : `${p.day} günleri`;
+    const desc = `${p.name}: ${hostNames(p)} ile ${when} MEC'te. ${p.description}`;
+    const meta = desc.length <= 160 ? desc : `${p.name} programı, ${hostNames(p)} ile ${when} MEC'te yayınlanıyor. Yayın takvimi ve bölümler.`;
     const others = programs.filter((x) => x !== p);
     const body = `
 <div class="page-hero">
@@ -168,7 +174,7 @@ export function buildProgramlar(ctx) {
     </div>
     <dl class="pfacts" data-start="${p.start}" data-cycle="${programCycle}">
       <div class="pfacts-ic">${pIcon(p, 40)}</div>
-      <div><dt>Yayın günü</dt><dd>${esc(p.day)}</dd></div>
+      <div><dt>Yayın günü</dt><dd>${esc(weekly + p.day)}</dd></div>
       <div><dt>İlk yayın</dt><dd><time datetime="${p.start}">${fmt(p.start, { day: 'numeric', month: 'long', year: 'numeric' })}</time></dd></div>
       ${next !== p.start ? `<div><dt>Sıradaki yayın</dt><dd><time data-when datetime="${next}">${longDate(next)}</time></dd></div>` : ''}
       <div><dt>${hs.length > 1 ? 'Hocalarımız' : 'Hocamız'}</dt><dd>${hs.map((h) => `<a href="${hUrl(h)}">${esc(h.name)}</a>`).join(', ')}</dd></div>
@@ -185,7 +191,7 @@ export function buildProgramlar(ctx) {
 </section>
 <section class="wrap section p-tight" aria-labelledby="pd">
   <h2 id="pd" class="section-title">Diğer Programlarımız</h2>
-  <ul class="pmini">${others.map((o) => `<li><a href="${pUrl(o)}"><span class="pmini-ic">${pIcon(o, 24)}</span><span><strong>${esc(o.name)}</strong><small>${esc(o.day)} · ${esc(hostNames(o))}</small></span></a></li>`).join('')}</ul>
+  <ul class="pmini">${others.map((o) => `<li><a href="${pUrl(o)}"><span class="pmini-ic">${pIcon(o, 24)}</span><span><strong>${esc(o.name)}</strong><small>${esc(weekly + o.day)} · ${esc(hostNames(o))}</small></span></a></li>`).join('')}</ul>
 </section>`;
     write(`programlar/${p.slug}/index.html`, layout({
       title: `${p.name} Programı – ${hostNames(p)}`,
@@ -199,7 +205,7 @@ export function buildProgramlar(ctx) {
       keywords: [p.name, ...hs.map((h) => h.name), 'MEC programları'],
     }));
     addPage(pUrl(p), list[0]?.date || today, 0.8, 'weekly');
-    search.push({ t: p.name, d: `${p.day} · ${hostNames(p)}`, u: pUrl(p), c: 'Program', k: `program ${hostNames(p)} ${p.day}`, x: p.description });
+    search.push({ t: p.name, d: `${weekly + p.day} · ${hostNames(p)}`, u: pUrl(p), c: 'Program', k: `program ${hostNames(p)} ${p.day}`, x: p.description });
   }
 
   {

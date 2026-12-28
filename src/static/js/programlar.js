@@ -16,7 +16,7 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (box) {
     var start = box.getAttribute('data-start');
-    var d = next(start, +box.getAttribute('data-cycle') || 14);
+    var d = next(start, +box.getAttribute('data-cycle') || 7);
     var t = box.querySelector('[data-when]'), l = box.querySelector('[data-when-label]');
     if (t) { t.setAttribute('datetime', d); t.textContent = long(d); }
     if (l) l.textContent = d === start ? 'İlk yayın' : 'Sıradaki yayın';
@@ -25,12 +25,12 @@
   Array.prototype.forEach.call(document.querySelectorAll('.pcal[data-programs]'), function (ol) {
     var list;
     try { list = JSON.parse(ol.getAttribute('data-programs')); } catch (e) { return; }
-    var cycle = +ol.getAttribute('data-cycle') || 14;
+    var cycle = +ol.getAttribute('data-cycle') || 7;
     list.forEach(function (p) { p.d = next(p.s, cycle); });
     list.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     ol.textContent = '';
-    list.forEach(function (p, i) {
-      var li = el('li', i === 0 ? 'is-next' : ''), a = el('a'), ud = el('span', 'ud'), ut = el('span', 'ut');
+    list.forEach(function (p) {
+      var li = el('li', p.d === list[0].d ? 'is-next' : ''), a = el('a'), ud = el('span', 'ud'), ut = el('span', 'ut');
       a.href = p.u;
       ud.appendChild(el('b', '', fmt(p.d, { day: 'numeric' })));
       ud.appendChild(el('span', '', fmt(p.d, { month: 'short' })));
@@ -41,7 +41,11 @@
       a.appendChild(ud); a.appendChild(ut); li.appendChild(a); ol.appendChild(li);
     });
     var nx = document.getElementById('live-next');
-    if (nx && nx.hasAttribute('data-program') && list[0]) nx.textContent = 'Sıradaki program: ' + list[0].n + ' · ' + long(list[0].d);
+    if (nx && nx.hasAttribute('data-program') && list[0]) {
+      var names = list.filter(function (p) { return p.d === list[0].d; }).map(function (p) { return p.n; });
+      var txt = names.length > 1 ? 'Sıradaki programlar: ' + names.slice(0, -1).join(', ') + ' ve ' + names[names.length - 1] : 'Sıradaki program: ' + names[0];
+      nx.textContent = txt + ' · ' + long(list[0].d);
+    }
   });
 
   var wd = (new Date(ms(today)).getUTCDay() + 6) % 7;
