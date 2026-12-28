@@ -37,10 +37,14 @@ export const site = {
 // ============================================================
 export const videos = [
   // { id: 'ABC123xyz00', title: 'İlk Yayınımız', description: 'Yayının kısa açıklaması.', date: '2026-10-20', category: 'Sohbet' },
+  { id: 'xd881bpPOe4', category: 'Tanıtım', slug: 'islami-yayincilikta-yeni-bir-donem' },
 ];
 
 // Kanal adresiniz (boş bırakılırsa "Abone ol" butonu gösterilmez)
 export const youtubeChannel = 'https://www.youtube.com/@MecMecra';
+// Kanal kimliği: videolar bu kanaldan otomatik alınır (npm run youtube ve her yayında).
+// Yukarıdaki videos listesine aynı id ile kayıt eklerseniz o kayıttaki alanlar öncelikli olur.
+export const youtubeChannelId = 'UCBPCf9GUz6ChW1JDLuBHBgg';
 
 export const categories = [
   {

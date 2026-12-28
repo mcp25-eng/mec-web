@@ -30,6 +30,7 @@ jobs:
           # Depo > Settings > Secrets and variables > Actions > Variables > SITE_URL
           # örn. https://www.siteadi.com
           SITE_URL: ${{ vars.SITE_URL }}
+          YOUTUBE_SYNC: '1'
         run: node src/build.mjs
       - name: Bağlantıları kontrol et
         run: node tools/check-links.mjs
@@ -62,6 +63,7 @@ jobs:
       - name: Üret (sitemap için)
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          YOUTUBE_SYNC: '1'
         run: node src/build.mjs
       - name: IndexNow
         env:

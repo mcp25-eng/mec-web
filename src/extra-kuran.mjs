@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { sureAdlari, okunuslu } from './data/kuran-meta.mjs';
 import { sss, sssGruplari } from './data/sss.mjs';
 import { sozluk } from './data/sozluk.mjs';
+import { P, sssExtra } from './links.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const quran = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'quran.json'), 'utf8'));
@@ -181,10 +182,13 @@ export function buildBilgi(ctx) {
   // Soru-Cevap detay sayfaları
   sss.forEach((q) => {
     q.url = `/soru-cevap/${q.slug}/`;
+    const have = new Set((q.links || []).map((l) => l[0]));
+    q.links = [...(sssExtra[q.slug] || []).map((k) => P[k]).filter((l) => !have.has(l[0])), ...(q.links || [])];
   });
-  sss.forEach((q) => {
+  sss.forEach((q, i) => {
     const crumbs = [['/', 'Anasayfa'], ['/soru-cevap/', 'Soru-Cevap'], [q.url, q.q]];
-    const rel = [...sss.filter((x) => x !== q && x.cat === q.cat), ...sss.filter((x) => x !== q && x.cat !== q.cat)].slice(0, 5);
+    const rot = [...sss.slice(i + 1), ...sss.slice(0, i)];
+    const rel = [...rot.filter((x) => x.cat === q.cat), ...rot.filter((x) => x.cat !== q.cat)].slice(0, 5);
     const body = `
 <div class="wrap page-head">
   ${breadcrumbHtml(crumbs)}

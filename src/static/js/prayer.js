@@ -31,8 +31,14 @@
     } catch (e) { /* desteklenmiyorsa boş kalır */ }
   })();
 
+  // İl sayfası: sabit şehir ve önceden hesaplanmış vakitler
+  var fixed = widget.getAttribute('data-city');
+  var preset = null;
+  try { preset = JSON.parse(widget.getAttribute('data-times') || 'null'); } catch (e) { preset = null; }
+  function slug(c) { return ascii(c).toLowerCase(); }
+
   // Şehir listesi
-  var saved = store('mec_city') || 'İstanbul';
+  var saved = fixed || store('mec_city') || 'İstanbul';
   CITIES.forEach(function (c) {
     var o = document.createElement('option');
     o.value = c; o.textContent = c;
@@ -41,7 +47,7 @@
   });
   select.addEventListener('change', function () {
     store('mec_city', select.value);
-    // Aynı sayfada başka bir seçici varsa onu da eşitle
+    if (fixed) { location.href = '/namaz-vakitleri/' + slug(select.value) + '/'; return; }
     load(select.value);
   });
 
@@ -55,6 +61,12 @@
   function load(city) {
     var now = new Date();
     var key = 'mec_pt_' + city + '_' + dateKey(now);
+    if (fixed && preset && preset[dateKey(now)]) {
+      times = parse(preset[dateKey(now)]);
+      document.querySelectorAll('tr[data-d]').forEach(function (tr) { tr.classList.toggle('today-row', tr.getAttribute('data-d') === dateKey(now)); });
+      render();
+      return;
+    }
     nextEl.textContent = 'Vakitler yükleniyor…';
     var cached = store(key);
     if (cached) {

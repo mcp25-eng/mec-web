@@ -4,9 +4,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import { site, categories, videos, youtubeChannel, forms } from './config.mjs';
+import { site, categories, videos, youtubeChannel, youtubeChannelId, forms } from './config.mjs';
 import { buildExtra } from './extra.mjs';
-import { buildKuran, buildBilgi } from './extra-kuran.mjs';
+import { buildKuran, buildBilgi, kuranData } from './extra-kuran.mjs';
+import { buildIller, ilUrl } from './extra-iller.mjs';
+import { relatedLinks, autoLink, similar, sssExtra, P } from './links.mjs';
+import { loadVideos } from './youtube.mjs';
+import { seoMakaleler } from './data/articles-seo.mjs';
+import { sss } from './data/sss.mjs';
 import { ibadet } from './data/articles-ibadet.mjs';
 import { diger } from './data/articles-diger.mjs';
 import { ek } from './data/articles-ek.mjs';
@@ -49,11 +54,11 @@ const copyDir = (from, to) => {
 };
 
 // ------------------------------------------------------------------ veri hazırlığı
-const articles = [...ibadet, ...diger, ...ek, ...yeni]
+const articles = [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler]
   .map((a) => {
     const text = stripTags(a.body);
     const toc = [];
-    const body = a.body.replace(/<h2>(.*?)<\/h2>/g, (_, t) => {
+    const body = autoLink(a.body, `/${a.category}/${a.slug}/`).replace(/<h2>(.*?)<\/h2>/g, (_, t) => {
       const id = slugify(t);
       toc.push({ id, text: stripTags(t) });
       return `<h2 id="${id}">${t}</h2>`;
@@ -144,7 +149,7 @@ function header(current) {
 <header class="site-header">
   <div class="wrap header-in">
     <a class="brand" href="/" aria-label="${esc(site.name)} – ${esc(site.slogan)} anasayfa">
-      <img src="/img/logo-96.png" srcset="/img/logo-96.png 1x, /img/logo-192.png 2x" width="48" height="48" alt="${esc(site.name)} logosu">
+      <img src="/img/logo-96.webp" srcset="/img/logo-96.webp 1x, /img/logo-192.webp 2x" width="48" height="48" alt="${esc(site.name)} logosu">
       <span class="brand-text"><strong>${esc(site.name)}</strong><small>${esc(site.slogan)}</small></span>
     </a>
     <button class="menu-btn" aria-expanded="false" aria-controls="ana-menu" aria-label="Menüyü aç/kapat"><span></span><span></span><span></span></button>
@@ -185,7 +190,7 @@ function footer() {
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <a class="brand brand-foot" href="/"><img src="/img/logo-96.png" width="56" height="56" alt="${esc(site.name)} logosu" loading="lazy"><span class="brand-text"><strong>${esc(site.name)}</strong><small>${esc(site.slogan)}</small></span></a>
+      <a class="brand brand-foot" href="/"><img src="/img/logo-96.webp" width="56" height="56" alt="${esc(site.name)} logosu" loading="lazy"><span class="brand-text"><strong>${esc(site.name)}</strong><small>${esc(site.slogan)}</small></span></a>
       <p class="muted">Sade, güvenilir ve kaynaklı İslami içerikler. Kalbe iyi gelen, hayata dokunan bilgiler.</p>
       <p class="social">${socialLinks()}</p>
     </div>
@@ -243,7 +248,11 @@ function layout({ title, description, path: p, type = 'website', ld = [], body, 
   }
   if (!seoTitle && !noindex && title !== site.title && title.length < 16) headTitle = `${title} – ${site.slogan} | ${site.name}`;
   const url = abs(p);
-  const og = abs(image || '/img/og-image.png');
+  const og = abs(image || '/img/og-image.jpg');
+  const rel = noindex ? [] : relatedLinks(p);
+  const relHtml = rel.length
+    ? `<nav class="wrap rel-links" aria-label="İlgili sayfalar"><h2>İlgili Sayfalar</h2><ul class="chips">${rel.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></nav>`
+    : '';
   const graph = [
     {
       '@context': 'https://schema.org',
@@ -320,10 +329,11 @@ ${jsonld(graph.length === 1 ? graph[0] : graph)}
 ${header(current)}
 <main id="icerik">
 ${body}
+${relHtml}
 </main>
 ${footer()}
 <script src="/js/main.js?v=${V.main}" defer></script>
-${scripts.map((s) => `<script src="/js/${s}" defer></script>`).join('\n')}
+${scripts.map((s) => `<script src="/js/${s}?v=${(V[s] ||= cssHash('js/' + s))}" defer></script>`).join('\n')}
 </body>
 </html>`;
 }
@@ -375,9 +385,16 @@ const card = (a) => `
   </a>
 </article>`;
 
-const sortedVideos = videos
-  .map((v) => ({ ...v, slug: v.slug || slugify(v.title) }))
-  .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+const usedSlugs = new Set();
+const sortedVideos = (await loadVideos(youtubeChannelId, videos))
+  .filter((v) => v.title)
+  .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  .map((v) => {
+    let slug = v.slug || slugify(v.title.replace(/İ/g, 'i')).slice(0, 80).replace(/-$/, '') || v.id.toLowerCase();
+    if (usedSlugs.has(slug)) slug += '-' + v.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+    usedSlugs.add(slug);
+    return { ...v, slug };
+  });
 const videoCard = (v, big = false) => `
 <article class="vcard${big ? ' vcard-big' : ''}">
   <a class="vthumb" href="https://www.youtube.com/watch?v=${esc(v.id)}" data-id="${esc(v.id)}" data-title="${esc(v.title)}" target="_blank" rel="noopener" aria-label="${esc(v.title)} videosunu oynat">
@@ -396,16 +413,21 @@ const videoLd = (v) => ({
   '@context': 'https://schema.org',
   '@type': 'VideoObject',
   name: v.title,
-  description: v.description || v.title,
+  description: v.about || v.description || v.title,
   thumbnailUrl: [`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`],
-  uploadDate: v.date || today0(),
+  uploadDate: `${v.date || today0()}T12:00:00+03:00`,
   embedUrl: `https://www.youtube.com/embed/${v.id}`,
-  contentUrl: `https://www.youtube.com/watch?v=${v.id}`,
+  url: abs(`/yayinlar/${v.slug}/`),
+  inLanguage: 'tr-TR',
   publisher: { '@id': abs('/#org') },
 });
 function today0() { return new Date().toISOString().slice(0, 10); }
+const studioSrc = (file) => {
+  const b = file.replace(/\.\w+$/, '');
+  return `src="/img/${b}.webp" srcset="/img/${b}-640.webp 640w, /img/${b}.webp 1024w" sizes="(max-width: 700px) 100vw, 640px"`;
+};
 const studioFig = (file, alt, cap, cls = '') =>
-  `<figure class="media ${cls}"><img src="/img/${file}" width="1024" height="576" alt="${esc(alt)}" loading="lazy" decoding="async">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+  `<figure class="media ${cls}"><img ${studioSrc(file)} width="1024" height="576" alt="${esc(alt)}" loading="lazy" decoding="async">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
 
 // ------------------------------------------------------------------ SAYFALAR
 const pages = []; // sitemap için {url, lastmod, priority, changefreq}
@@ -432,8 +454,8 @@ const today = new Date().toISOString().slice(0, 10);
       </form>
     </div>
     <figure class="hero-media">
-      <img src="/img/studio-masa.jpg" width="1024" height="576" alt="${esc(site.name)} yayın stüdyosu" fetchpriority="high">
-      <span class="media-badge"><img src="/img/logo-96.png" width="56" height="56" alt="${esc(site.name)} logosu"></span>
+      <img ${studioSrc('studio-masa.jpg')} width="1024" height="576" alt="${esc(site.name)} yayın stüdyosu" fetchpriority="high">
+      <span class="media-badge"><img src="/img/logo-96.webp" width="56" height="56" alt="${esc(site.name)} logosu"></span>
     </figure>
   </div>
   <div class="trust"><div class="wrap trust-in">
@@ -505,6 +527,7 @@ const today = new Date().toISOString().slice(0, 10);
   <div class="section-head"><h2 id="son-baslik" class="section-title">Son Eklenen Yazılar</h2><a href="/makaleler/">Tümünü gör →</a></div>
   <div class="grid">${feat.map(card).join('')}</div>
   <div class="topics"><h3>Sık Aranan Konular</h3><ul class="chips">${articles.map((a) => `<li><a href="${a.url}">${esc(a.keywords[0])}</a></li>`).join('')}<li><a href="/dualar/">kısa dualar</a></li><li><a href="/kisa-sureler/">fatiha suresi okunuşu</a></li><li><a href="/kible-pusulasi/">kıble yönü bulma</a></li></ul></div>
+  <div class="topics"><h3>İllere Göre Namaz Vakitleri</h3><ul class="chips">${['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Konya', 'Adana', 'Gaziantep', 'Kayseri', 'Diyarbakır', 'Samsun', 'Trabzon'].map((c) => `<li><a href="${ilUrl(c)}">${c} namaz vakitleri</a></li>`).join('')}<li><a href="/namaz-vakitleri/">Tüm iller →</a></li></ul></div>
 </section>
 
 <section class="tools" aria-labelledby="arac-baslik">
@@ -615,7 +638,7 @@ ${listing}
       scripts: sortedVideos.length ? ['yt.js'] : [],
     })
   );
-  addPage('/yayinlar/', today, 0.9, 'weekly');
+  addPage('/yayinlar/', first?.date || today, 0.9, 'weekly');
 }
 
 // ---- Makaleler listesi
@@ -685,7 +708,9 @@ for (const c of categories) {
 // ---- Makale sayfaları
 for (const a of articles) {
   const crumbs = [['/', 'Anasayfa'], [`/${a.cat.slug}/`, a.cat.name], [a.url, a.title]];
-  const related = [...articles.filter((x) => x.slug !== a.slug && x.category === a.category), ...articles.filter((x) => x.slug !== a.slug && x.category !== a.category)].slice(0, 3);
+  const related = similar(a, articles);
+  const ogImg = fs.existsSync(path.join(STATIC, 'img', 'og', `${a.slug}.jpg`)) ? `/img/og/${a.slug}.jpg` : '/img/og-image.jpg';
+  const qs = sss.filter((q) => (sssExtra[q.slug] || []).some((k) => P[k][0] === a.url) || (q.links || []).some((l) => l[0] === a.url)).slice(0, 4);
   const shareUrl = encodeURIComponent(abs(a.url));
   const shareTitle = encodeURIComponent(a.title);
   const body = `
@@ -705,6 +730,7 @@ for (const a of articles) {
     ${a.toc.length >= 3 ? `<nav class="toc" aria-label="İçindekiler"><strong>İçindekiler</strong><ol>${a.toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol></nav>` : ''}
     <div class="prose" itemprop="articleBody">${a.body}</div>
     ${faqHtml(a.faq)}
+    ${qs.length ? `<section class="sources"><h2>Bu Konudaki Sorular</h2><ul>${qs.map((q) => `<li><a href="/soru-cevap/${q.slug}/">${esc(q.q)}</a></li>`).join('')}</ul></section>` : ''}
     ${a.sources?.length ? `<section class="sources"><h2>Kaynaklar</h2><ul>${a.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
     <div class="share"><strong>Paylaş:</strong>
       <a href="https://wa.me/?text=${shareTitle}%20${shareUrl}" target="_blank" rel="noopener nofollow">WhatsApp</a>
@@ -727,7 +753,7 @@ for (const a of articles) {
       modified: a.updated,
       keywords: a.keywords,
       section: a.cat.name,
-      image: fs.existsSync(path.join(STATIC, 'img', 'og', `${a.slug}.png`)) ? `/img/og/${a.slug}.png` : undefined,
+      image: ogImg,
       current: '/makaleler/',
       body,
       ld: [
@@ -737,7 +763,7 @@ for (const a of articles) {
           '@type': 'Article',
           headline: a.title,
           description: a.description,
-          image: [{ '@type': 'ImageObject', url: abs(fs.existsSync(path.join(STATIC, 'img', 'og', `${a.slug}.png`)) ? `/img/og/${a.slug}.png` : '/img/og-image.png'), width: 1200, height: 630 }],
+          image: [{ '@type': 'ImageObject', url: abs(ogImg), width: 1200, height: 630 }],
           datePublished: a.date,
           dateModified: a.updated,
           wordCount: stripTags(a.body).split(/\s+/).filter(Boolean).length,
@@ -783,6 +809,9 @@ for (const a of articles) {
     <p class="small muted">Vakitler Diyanet İşleri Başkanlığı hesaplama yöntemine göre Aladhan servisinden alınır. Kesin vakitler için yerel Diyanet takvimini esas alınız.</p>
     <noscript><p>Namaz vakitlerini görmek için JavaScript gereklidir. <a href="https://namazvakitleri.diyanet.gov.tr/" rel="noopener">Diyanet Namaz Vakitleri</a> sayfasını ziyaret edebilirsiniz.</p></noscript>
   </div>
+
+  <h2 class="section-title il-h2">İllere Göre Namaz Vakitleri</h2>
+  <ul class="chips il-list">${cities.map((c) => `<li><a href="${ilUrl(c[0])}">${esc(c[0])}</a></li>`).join('')}</ul>
 
   <div class="prose prose-block">
     <h2>Beş Vakit Namaz ve Vakit Aralıkları</h2>
@@ -1022,6 +1051,7 @@ for (const a of articles) {
         )
         .join('')}
     </div>
+    <p class="small"><a href="${kuranData[s.no - 1].url}${s.slug === 'ayetel-kursi' ? '#ayet-255' : ''}">${esc(kuranData[s.no - 1].ad)} Suresi'nin tamamını oku →</a></p>
   </section>`
     )
     .join('')}
@@ -1096,7 +1126,7 @@ for (const a of articles) {
     <p>Aşağıdaki tabloda her ilin merkezinden Kâbe'ye olan yön (kuzeyden saat yönünde derece) ve yaklaşık mesafe verilmiştir.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>İl</th><th>Kıble Açısı</th><th>Yön</th><th>Mesafe (km)</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><td>${esc(r.n)}</td><td>${r.bearing.toFixed(1)}°</td><td>${dirName(r.bearing)}</td><td>${Math.round(r.km).toLocaleString('tr-TR')}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map((r) => `<tr><td><a href="${ilUrl(r.n)}" title="${esc(r.n)} namaz vakitleri">${esc(r.n)}</a></td><td>${r.bearing.toFixed(1)}°</td><td>${dirName(r.bearing)}</td><td>${Math.round(r.km).toLocaleString('tr-TR')}</td></tr>`).join('')}</tbody>
     </table></div>
     ${faqHtml(faq)}
   </div>
@@ -1287,7 +1317,7 @@ simplePage({
 <div class="wrap section">
   <div class="hub-panel">
     <div class="hub-brand">
-      <img src="/img/logo-192.png" width="88" height="88" alt="${esc(site.name)} logosu">
+      <img src="/img/logo-192.webp" width="88" height="88" alt="${esc(site.name)} logosu">
       <div><strong>${esc(site.name)} Mecra</strong><span>${esc(site.slogan)}</span></div>
     </div>
     <nav class="hub-links" aria-label="Sosyal medya bağlantıları">${cards}</nav>
@@ -1337,7 +1367,7 @@ simplePage({
 
 // ---- Ek modüller (Kur'an, soru-cevap, sözlük, araçlar, canlı yayın, programlar, formlar, ekip)
 const extraCtx = { layout, write, addPage, esc, abs, slugify, stripTags, breadcrumbHtml, breadcrumbLd, faqHtml, faqLd, icon, studioFig, videoCard, videoLd, sortedVideos, fmtDate, today, articles, site };
-const extraSearch = [...buildKuran(extraCtx), ...buildBilgi(extraCtx), ...buildExtra(extraCtx)];
+const extraSearch = [...buildKuran(extraCtx), ...buildBilgi(extraCtx), ...buildExtra(extraCtx), ...buildIller(extraCtx)];
 
 // ---- 404
 write(
@@ -1362,18 +1392,26 @@ write(
 // Sitemap — lastmod her gün değişen "bugün" yerine gerçek içerik tarihini (en son makale güncellemesi) kullanır;
 // Google, hep "bugün" yazan lastmod değerlerini güvenilmez sayıp yok sayar.
 const contentDate = articles.reduce((m, a) => (a.updated > m ? a.updated : m), '2000-01-01');
-for (const p of pages) if (p.lastmod === today) p.lastmod = contentDate;
+for (const p of pages) if (p.lastmod === today && !p.url.startsWith('/namaz-vakitleri/')) p.lastmod = contentDate;
+const videoByUrl = new Map(sortedVideos.map((v) => [`/yayinlar/${v.slug}/`, v]));
+const videoXml = (v) => (v ? `
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>${esc(v.title)}</video:title>
+      <video:description>${esc((v.about || v.description || v.title).slice(0, 2000))}</video:description>
+      <video:player_loc>https://www.youtube.com/embed/${esc(v.id)}</video:player_loc>
+    </video:video>` : '');
 write(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
 ${pages
   .map(
     (p) => `  <url>
     <loc>${abs(p.url)}</loc>
     <lastmod>${p.lastmod}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority.toFixed(1)}</priority>
+    <priority>${p.priority.toFixed(1)}</priority>${videoXml(videoByUrl.get(p.url))}
   </url>`
   )
   .join('\n')}
@@ -1491,7 +1529,7 @@ write(
 
 // ------------------------------------------------------------------ statik dosyalar
 copyDir(STATIC, DIST);
-fs.rmSync(path.join(DIST, 'img', 'logo-original.png'), { force: true });
+for (const f of ['logo-original.png', 'studio-masa.jpg', 'studio-genel.jpg', 'og-image.png']) fs.rmSync(path.join(DIST, 'img', f), { force: true });
 
 // Service worker (çevrimdışı destek + hızlı yükleme)
 {
@@ -1500,7 +1538,7 @@ fs.rmSync(path.join(DIST, 'img', 'logo-original.png'), { force: true });
     'sw.js',
     `// MEC service worker (otomatik üretilir)
 const CACHE = 'mec-${ver}';
-const PRE = ['/', '/offline.html', '/css/style.css?v=${V.css}', '/js/main.js?v=${V.main}', '/img/logo-96.png', '/img/logo-192.png', '/manifest.webmanifest'];
+const PRE = ['/', '/offline.html', '/css/style.css?v=${V.css}', '/js/main.js?v=${V.main}', '/img/logo-96.webp', '/img/logo-192.webp', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

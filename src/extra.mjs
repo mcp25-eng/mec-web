@@ -358,7 +358,7 @@ export function buildExtra(ctx) {
 <div class="wrap section">
   <div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?rel=0" title="${esc(v.title)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
   <div class="prose prose-block narrow">
-    ${v.description ? `<p class="lead">${esc(v.description)}</p>` : ''}
+    ${v.about ? v.about.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : v.description ? `<p class="lead">${esc(v.description)}</p>` : ''}
     ${paras.length ? `<h2 id="metin">Yayın Metni</h2>${paras.map((t) => `<p>${esc(t)}</p>`).join('')}` : ''}
   </div>
   ${others.length ? `<h2 class="section-title" style="margin-top:3rem">Diğer Yayınlar</h2><div class="vgrid">${others.map((x) => videoCard(x)).join('')}</div>` : ''}
@@ -367,7 +367,7 @@ export function buildExtra(ctx) {
         `yayinlar/${v.slug}/index.html`,
         layout({
           title: v.title,
-          description: v.description || `${v.title} – ${site.name} yayını.`,
+          description: v.description && v.description.length >= 70 ? v.description : `${v.title} – ${site.name} stüdyosundan yayın. ${v.description || 'Videoyu izleyin ve diğer yayınlarımıza göz atın.'}`.slice(0, 160),
           path: vPage(v),
           body,
           ld: [breadcrumbLd(crumbs), { ...videoLd(v), ...(paras.length ? { transcript: paras.join('\n\n') } : {}) }],

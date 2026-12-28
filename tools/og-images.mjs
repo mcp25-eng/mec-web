@@ -1,4 +1,4 @@
-// Her makale için 1200x630 paylaşım görseli üretir → src/static/img/og/<slug>.png
+// Her makale için 1200x630 paylaşım görseli üretir → src/static/img/og/<slug>.jpg
 // Kullanım: node tools/og-images.mjs   (puppeteer-core + Edge gerekir)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import { ibadet } from '../src/data/articles-ibadet.mjs';
 import { diger } from '../src/data/articles-diger.mjs';
 import { ek } from '../src/data/articles-ek.mjs';
 import { yeni } from '../src/data/articles-yeni.mjs';
+import { seoMakaleler } from '../src/data/articles-seo.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src', 'static', 'img', 'og');
@@ -40,13 +41,14 @@ const card = (title, category) => `<!DOCTYPE html><html><head><meta charset="utf
   </div>
 </body></html>`;
 
-const articles = [...ibadet, ...diger, ...ek, ...yeni];
+const articles = [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler];
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: 'new' });
 const page = await browser.newPage();
 await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
 for (const a of articles) {
   await page.setContent(card(a.title, catName(a.category)), { waitUntil: 'load' });
-  await page.screenshot({ path: path.join(outDir, `${a.slug}.png`) });
+  await page.screenshot({ path: path.join(outDir, `${a.slug}.jpg`), type: 'jpeg', quality: 82 });
+  fs.rmSync(path.join(outDir, `${a.slug}.png`), { force: true });
 }
 await browser.close();
 console.log(`${articles.length} görsel → src/static/img/og/`);

@@ -756,3 +756,24 @@ html[data-theme="dark"] .site-footer a:hover { color: #fff; }
 html[data-theme="dark"] .topbar a { color: #a9c3c8; }
 html[data-theme="dark"] .sure-nav a, html[data-theme="dark"] .qa, html[data-theme="dark"] .card-link, html[data-theme="dark"] .duo-card, html[data-theme="dark"] .cat-card { color: var(--ink); }
 html[data-theme="dark"] .more, html[data-theme="dark"] .cat-card .more, html[data-theme="dark"] .duo-card .more { color: #5fd0da; }
+
+/* İç bağlantılar, il sayfaları, okunuş */
+.rel-links { margin-top: 1rem; margin-bottom: 3rem; }
+.rel-links h2 { font-size: 1.05rem; color: var(--muted); font-family: var(--font); letter-spacing: .06em; margin: 0; border: 0; }
+.rel-links .chips { margin-top: .8rem; }
+.il-h2 { margin-top: 2.5rem; }
+.il-table .d-short { display: none; }
+@media (max-width: 640px) {
+  .table-wrap .il-table { font-size: .78rem; table-layout: fixed; }
+  .il-table th, .il-table td { padding: .55rem 0; white-space: nowrap; }
+  .il-table th:first-child { width: 17%; }
+  .il-table .d-long { display: none; }
+  .il-table .d-short { display: inline; }
+}
+@media (max-width: 340px) { .table-wrap .il-table { font-size: .7rem; } }
+.il-list a { padding: .35rem .8rem; }
+.prose .chips li { margin: 0; }
+.verse .okunus { margin: 0 0 .6rem; font-style: italic; color: #31474e; }
+.verse .okunus strong, .verse .tr strong { font-style: normal; font-family: var(--font); font-size: .85rem; }
+html[data-theme="dark"] .verse .okunus { color: #c5d6d9; }
+@media print { .rel-links { display: none; } }

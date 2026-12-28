@@ -85,7 +85,7 @@ ${v('وَإِن كُنتُمْ جُنُبًا فَاطَّهَّرُوا', 'Eğe
 <h2>Guslün Farzları</h2>
 <p>Hanefî mezhebine göre guslün üç farzı vardır:</p>
 <ol>
-  <li><strong>Mazmaza:</strong> Suyu ağıza alıp boğaza kadar çalkalamak.</li>
+  <li><strong>Mazmaza:</strong> Suyu ağzın her tarafına ulaştırmak.</li>
   <li><strong>İstinşak:</strong> Suyu burnun yumuşağına kadar çekmek.</li>
   <li><strong>Bütün vücudu yıkamak:</strong> Saç dipleri dâhil, kuru yer kalmayacak şekilde.</li>
 </ol>
@@ -146,7 +146,7 @@ ${v('مَنْ نَسِيَ صَلَاةً أَوْ نَامَ عَنْهَا ف�
 <ol>
   <li><strong>Niyet:</strong> "Vakti geçmiş ilk sabah namazının farzını kılmaya" diye niyet edilir. Hangi günün namazı olduğu bilinmiyorsa "üzerimdeki ilk sabah namazı" diye niyet yeterlidir.</li>
   <li><strong>Kılınış:</strong> Kaza namazı, vakit namazıyla aynı şekilde kılınır. Rekât sayıları değişmez: sabah farzı 2, öğle 4, ikindi 4, akşam 3, yatsı 4, vitir 3 rekâttır. Ayrıntılı kılınış için <a href="/ibadet/namaz-nasil-kilinir/">namaz nasıl kılınır</a> rehberine bakabilirsiniz.</li>
-  <li><strong>Kıraat:</strong> Hanefî mezhebine göre kaza namazlarında kıraat gizli yapılır; sesli okunan namazlar da kazada içten okunur.</li>
+  <li><strong>Kıraat:</strong> Öğle ve ikindi kazalarında kıraat gizli yapılır. Sabah, akşam ve yatsı kazalarını tek başına kılan kişi gizli veya sesli okuyabilir.</li>
 </ol>
 
 <h2>Tertip: Sırayı Gözetmek</h2>
@@ -159,7 +159,7 @@ ${v('مَنْ نَسِيَ صَلَاةً أَوْ نَامَ عَنْهَا ف�
 `,
     faq: [
       { q: 'Sünnet namazlar kaza edilir mi?', a: 'Hayır, sünnet namazlar kural olarak kaza edilmez. Yalnızca sabah namazının sünneti, öğle vaktine kadar farzıyla birlikte kaza edilebilir.' },
-      { q: 'Kaza namazında sesli mi okunur?', a: 'Hanefî mezhebine göre kaza namazlarında kıraat gizli yapılır; akşam ve yatsı gibi normalde sesli kılınan namazlar da kazada içten okunur.' },
+      { q: 'Kaza namazında sesli mi okunur?', a: 'Hanefî mezhebine göre öğle ve ikindi kazaları gizli okunur. Sabah, akşam ve yatsı kazalarını tek başına kılan kişi gizli ya da sesli okuyabilir.' },
       { q: 'Vitir namazı kaza edilir mi?', a: 'Evet. Hanefî mezhebinde vitir vacip olduğundan, vakti çıkınca kaza edilmesi gerekir.' },
       { q: 'Kaçırılan namazların sırası önemli mi?', a: 'Hanefî mezhebinde altı vakti aşmayan kazalarda sıra (tertip) gözetmek vaciptir. Altıdan fazla kaza birikince tertip düşer.' },
     ],
@@ -191,10 +191,10 @@ ${v('وَإِذَا ضَرَبْتُمْ فِي الْأَرْضِ فَلَيْ�
   <li><strong>Akşamın farzı</strong> üç rekât olarak, kısaltılmadan kılınır.</li>
   <li><strong>Vitir</strong> üç rekât olarak kılınır.</li>
 </ul>
-<p>Seferde sünnet namazlar terk edilebilir; ancak sabah namazının sünnetinin kılınması tavsiye edilir. Vakit elverişliyse diğer sünnetleri de kılmakta sakınca yoktur.</p>
+<p>Seferde acele veya sıkıntı yoksa sünnet namazların kılınması tercih edilir. Yolculuğun zorluğu veya acele durumunda sabah namazının sünneti dışındaki sünnetler terk edilebilir.</p>
 
 <h2>Niyet ve Cem</h2>
-<p>Niyette "seferî olarak öğle namazının farzını kılmaya" denilmesi yeterlidir. İki rekât kılındıktan sonra oturulup selam verilir; iki rekât daha eklenerek dört kılınması doğru değildir.</p>
+<p>Niyette "seferî olarak öğle namazının farzını kılmaya" denilmesi yeterlidir. İki rekât kılındıktan sonra oturulup selam verilir. Seferî olan kişinin dört rekâtlı farzı bilerek dört rekât kılması mekruhtur.</p>
 <p>Hanefî mezhebinde iki vakit namazı birleştirerek kılmak (cem), Arafat ve Müzdelife dışında caiz görülmez. Yolculukta her namaz kendi vaktinde, kısaltılarak kılınır. Diğer mezheplerde yolculukta cem caizdir; bu konuda mezhebinize göre hareket etmeniz gerekir.</p>
 
 <h2>Yolculukta Oruç</h2>
@@ -279,7 +279,7 @@ ${v('حَقُّ الْمُسْلِمِ عَلَى الْمُسْلِمِ خَم�
   <li>Cenazenin yıkanmış ve kefenlenmiş olması.</li>
   <li>Cenazenin cemaatin önünde bulunması.</li>
 </ul>
-<p>Hanefî mezhebine göre imam, erkek cenazenin göğüs hizasında, kadın cenazenin bel hizasında durur. Cenaze namazında cemaat şart değildir; bir kişi de kılabilir.</p>
+<p>Hanefî mezhebine göre imam, erkek veya kadın cenazenin göğüs hizasında durur. Cenaze namazında cemaat şart değildir; bir kişi de kılabilir.</p>
 
 <h2>Cenaze Namazı Adım Adım</h2>
 <ol>
