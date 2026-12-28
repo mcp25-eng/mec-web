@@ -2,6 +2,7 @@
 import { site, youtubeChannel, live, schedule, programs, team, forms, fitre } from './config.mjs';
 import { cities } from './data/cities.mjs';
 import { kuranCuzSayfalari } from './extra-kuran.mjs';
+import { calendar, weekDays, nextLine, cycleNote, hocaGrid, hostsOf } from './programlar.mjs';
 
 const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 const ICS_DAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
@@ -276,13 +277,15 @@ export function buildExtra(ctx) {
     ${player}
     <div class="live-status">
       <p class="live-state"><span class="live-badge${live.videoId ? '' : ' off'}" id="live-badge">${live.videoId ? 'Canlı' : 'Yayın Dışı'}</span> <strong id="live-title">${live.videoId ? esc(live.note || 'Canlı yayın devam ediyor') : 'Şu anda canlı yayın yok'}</strong></p>
-      <p class="muted" id="live-next" aria-live="polite">${schedule.length ? 'Sıradaki yayın hesaplanıyor…' : 'Yayın takvimi yakında burada olacak.'}</p>
+      <p class="muted" id="live-next" aria-live="polite"${!schedule.length && programs.length ? ' data-program' : ''}>${schedule.length ? 'Sıradaki yayın hesaplanıyor…' : programs.length ? esc(nextLine()) : 'Yayın takvimi yakında burada olacak.'}</p>
       <p>${youtubeChannel ? `<a class="btn" href="${esc(youtubeChannel)}" target="_blank" rel="noopener">YouTube'da Takip Et</a> ` : ''}${schedule.length ? '<a class="btn btn-ghost-dark" href="/yayin-akisi.ics">Takvime Ekle (.ics)</a>' : ''}</p>
     </div>
   </div>
-  <h2 class="section-title" style="margin-top:3rem">Haftalık Yayın Akışı</h2>
+  <h2 class="section-title" style="margin-top:3rem">${byDay.length || !programs.length ? 'Haftalık Yayın Akışı' : 'Yayın Akışı'}</h2>
   ${
-    byDay.length
+    !byDay.length && programs.length
+      ? `${calendar()}<p class="small muted pcal-note">${cycleNote}</p><h2 class="section-title" style="margin-top:3rem">Yayın Günleri</h2>${weekDays()}`
+      : byDay.length
       ? `<div class="sched">${byDay
           .map(
             ([g, items]) => `<section class="sched-day" data-day="${GUNLER.indexOf(g)}"><h3>${g}</h3>${items
@@ -307,7 +310,7 @@ export function buildExtra(ctx) {
             ? [{ '@context': 'https://schema.org', '@type': 'VideoObject', name: `${site.name} Canlı Yayın`, description: desc, thumbnailUrl: [`https://i.ytimg.com/vi/${live.videoId}/hqdefault.jpg`], uploadDate: today, embedUrl: `https://www.youtube.com/embed/${live.videoId}`, publication: { '@type': 'BroadcastEvent', isLiveBroadcast: true, startDate: today } }]
             : []),
         ],
-        scripts: ['canli.js'],
+        scripts: ['canli.js', ...(programs.length ? ['programlar.js'] : [])],
         keywords: ['canlı yayın', 'dini canlı yayın', 'yayın akışı'],
       })
     );
@@ -361,6 +364,7 @@ export function buildExtra(ctx) {
     ${v.about ? v.about.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : v.description ? `<p class="lead">${esc(v.description)}</p>` : ''}
     ${paras.length ? `<h2 id="metin">Yayın Metni</h2>${paras.map((t) => `<p>${esc(t)}</p>`).join('')}` : ''}
   </div>
+  ${pr ? `<h2 class="section-title" style="margin-top:3rem">${esc(pr.name)} Hocaları</h2>${hocaGrid(hostsOf(pr))}` : ''}
   ${others.length ? `<h2 class="section-title" style="margin-top:3rem">Diğer Yayınlar</h2><div class="vgrid">${others.map((x) => videoCard(x)).join('')}</div>` : ''}
 </div>`;
       write(
@@ -373,61 +377,12 @@ export function buildExtra(ctx) {
           ld: [breadcrumbLd(crumbs), { ...videoLd(v), ...(paras.length ? { transcript: paras.join('\n\n') } : {}) }],
           current: '/yayinlar/',
           ogType: 'video.other',
+          scripts: others.length ? ['yt.js'] : [],
         })
       );
       addPage(vPage(v), v.date || today, 0.7, 'monthly');
       search.push({ t: v.title, d: v.description || 'MEC yayını', u: vPage(v), c: 'Yayın', k: (v.category || '') + ' video yayın', x: paras.join(' ').slice(0, 1500) });
     });
-
-    // Program sayfaları
-    programs.forEach((p) => {
-      const list = sortedVideos.filter((v) => v.program === p.slug);
-      const crumbs = [['/', 'Anasayfa'], ['/programlar/', 'Programlar'], [`/programlar/${p.slug}/`, p.name]];
-      const desc = p.description || `${site.name} ${p.name} programının tüm bölümleri.`;
-      const body = `
-<div class="wrap page-head">
-  ${breadcrumbHtml(crumbs)}
-  <p class="eyebrow dark">Program</p>
-  <h1>${esc(p.name)}</h1>
-  <p class="lead">${esc(desc)}</p>
-  ${p.host ? `<p class="muted">Sunucu: <strong>${esc(p.host)}</strong></p>` : ''}
-</div>
-<div class="wrap section">${list.length ? `<div class="vgrid">${list.map((v) => videoCard(v)).join('')}</div>` : '<div class="coming"><h2>Bölümler Yakında</h2><p>Bu programın bölümleri yayınlandıkça burada listelenecek.</p></div>'}</div>`;
-      write(
-        `programlar/${p.slug}/index.html`,
-        layout({
-          title: `${p.name}: Tüm Bölümler`,
-          description: desc,
-          path: `/programlar/${p.slug}/`,
-          body,
-          ld: [breadcrumbLd(crumbs), { '@context': 'https://schema.org', '@type': 'TVSeries', name: p.name, description: desc, url: abs(`/programlar/${p.slug}/`), numberOfEpisodes: list.length, productionCompany: { '@id': abs('/#org') } }, ...list.map(videoLd)],
-          current: '/programlar/',
-        })
-      );
-      addPage(`/programlar/${p.slug}/`, list[0]?.date || today, 0.7, 'weekly');
-      search.push({ t: p.name, d: desc, u: `/programlar/${p.slug}/`, c: 'Program', k: 'program seri yayın', x: desc });
-    });
-
-    // Programlar dizini
-    const crumbs = [['/', 'Anasayfa'], ['/programlar/', 'Programlar']];
-    const desc = `${site.name} stüdyosunda hazırlanan programlar ve seriler. Sohbetler, söyleşiler ve özel yayınlar.`;
-    const body = `
-<div class="wrap page-head">
-  ${breadcrumbHtml(crumbs)}
-  <h1>Programlar</h1>
-  <p class="lead">${esc(site.name)} stüdyosunda hazırlanan programlar ve seriler.</p>
-</div>
-<div class="wrap section">
-  ${
-    programs.length
-      ? `<div class="cat-grid">${programs
-          .map((p) => `<a class="cat-card" href="/programlar/${p.slug}/"><h3>${esc(p.name)}</h3><p>${esc(p.description || '')}</p><span class="more">${sortedVideos.filter((v) => v.program === p.slug).length} bölüm →</span></a>`)
-          .join('')}</div>`
-      : `<div class="coming"><p class="eyebrow dark">Çok Yakında</p><h2>Programlarımız Hazırlanıyor</h2><p>Stüdyomuzda hazırlanan program ve seriler burada listelenecek. Şimdilik <a href="/yayinlar/">yayınlar</a> sayfasına göz atabilirsiniz.</p></div>`
-  }
-</div>`;
-    write('programlar/index.html', layout({ title: 'Programlar ve Seriler', description: desc, path: '/programlar/', body, ld: [breadcrumbLd(crumbs), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Programlar', url: abs('/programlar/'), description: desc }], current: '/programlar/' }));
-    addPage('/programlar/', today, 0.6, 'weekly');
   }
 
   // ================================================================ Soru sor
@@ -502,6 +457,7 @@ export function buildExtra(ctx) {
 </div>
 <div class="wrap section">
   ${people ? `<h2 class="section-title">Yayın Kurulu</h2><div class="team-grid">${people}</div>` : ''}
+  ${programs.length ? `<div class="section-head"><h2 class="section-title">Program Hocalarımız</h2><a href="/hocalar/">Hocalarımız sayfası →</a></div><div class="hoca-block">${hocaGrid()}</div>` : ''}
   <div class="prose prose-block narrow">
     <h2>Editöryal Süreç</h2>
     <ol>

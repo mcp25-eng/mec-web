@@ -111,13 +111,67 @@ export const schedule = [
 ];
 
 // ============================================================
+//  HOCALARIMIZ
+//  { slug: 'ad-soyad', name: 'Ad Soyad', instagram: 'kullaniciadi', photo: '/img/hocalar/ad.webp' (isteğe bağlı), bio: '' (isteğe bağlı) }
+// ============================================================
+export const hocalar = [
+  { slug: 'mustafa-bayraktar', name: 'Mustafa Bayraktar', instagram: 'mustafabayraktarhoca' },
+  { slug: 'osman-bayraktar', name: 'Osman Bayraktar', instagram: 'osmanbayraktarhoca' },
+  { slug: 'emre-yazar', name: 'Emre Yazar', instagram: 'emreyazarhoca' },
+  { slug: 'abdurrahman-kalkan', name: 'Abdurrahman Kalkan', instagram: 'genchocaofficial' },
+  { slug: 'mecit-ozden', name: 'Mecit Özden' },
+  { slug: 'kazim-okur', name: 'Kazım Okur', instagram: 'kazimmokur' },
+  { slug: 'orhan-gazi-bayraktar', name: 'Orhan Gazi Bayraktar', instagram: 'orhangazihoca' },
+  { slug: 'abdulhalik-kartal', name: 'Abdülhalik Kartal' },
+  { slug: 'muhammed-emin-akdemir', name: 'Muhammed Emin Akdemir' },
+];
+
+// ============================================================
 //  PROGRAMLAR (seri sayfaları)
-//  { slug: 'sohbet-saati', name: 'Sohbet Saati', description: '...', host: 'Sunucu adı (isteğe bağlı)' }
-//  Videoları programa bağlamak için videos kaydına  program: 'sohbet-saati'  ekleyin.
+//  day: yayın günü, start: ilk yayın tarihi, hosts: hocalar listesindeki slug'lar
+//  programCycle: aynı programın kaç günde bir yayınlandığı (iki haftada bir = 14)
+//  Başlığında program adı geçen YouTube videoları programa otomatik bağlanır.
+//  Elle bağlamak için videos kaydına  program: 'fikhen'  ekleyin.
 //  Her videoya isteğe bağlı  transcript: 'Metin…\n\nİkinci paragraf…'  ve  slug  ekleyebilirsiniz.
 // ============================================================
+export const programCycle = 14;
 export const programs = [
-  // { slug: 'sohbet-saati', name: 'Sohbet Saati', description: 'Haftalık sohbet programı.', host: '' },
+  {
+    slug: 'bir-derdimiz-var', name: 'Bir Derdimiz Var', day: 'Cuma', start: '2027-01-01', icon: 'heart',
+    hosts: ['mustafa-bayraktar', 'osman-bayraktar'],
+    description: 'Gönlümüze dert olan meseleleri samimiyetle konuştuğumuz, derdimizi paylaştığımız bir sohbet programı.',
+    related: ['sabir', 'ahlak', 'dualar', 'sss'],
+  },
+  {
+    slug: 'fikhen', name: 'Fıkhen', day: 'Pazartesi', start: '2027-01-04', icon: 'scale',
+    hosts: ['emre-yazar', 'abdurrahman-kalkan'],
+    description: 'Günlük hayatımızdaki fıkhi meseleleri hocalarımızla ele aldığımız, merak edilen sorulara ışık tutan program.',
+    related: ['sss', 'namaz', 'zekat', 'sozluk'],
+  },
+  {
+    slug: 'iz-birakanlar', name: 'İz Bırakanlar', day: 'Çarşamba', start: '2027-01-06', icon: 'star',
+    hosts: ['mecit-ozden'],
+    description: 'Tarihimize ve gönüllerimize iz bırakan şahsiyetlerin hayatlarını ve bıraktıkları mirası anlattığımız program.',
+    related: ['siyer', 'ahlak', 'sozluk', 'iman'],
+  },
+  {
+    slug: 'gundemin-icinden', name: 'Gündemin İçinden', day: 'Cuma', start: '2027-01-08', icon: 'news',
+    hosts: ['abdurrahman-kalkan', 'kazim-okur'],
+    description: 'Gündemdeki gelişmeleri ve günümüzün toplumsal meselelerini değerlerimizin ışığında değerlendirdiğimiz program.',
+    related: ['ahlak', 'sabir', 'sss', 'takvim'],
+  },
+  {
+    slug: 'kurani-anlamak', name: 'Kur\'an\'ı Anlamak', day: 'Pazartesi', start: '2027-01-11', icon: 'book',
+    hosts: ['orhan-gazi-bayraktar'],
+    description: 'Kur\'an-ı Kerim\'in mesajını daha iyi anlamak ve hayatımıza taşımak için hazırladığımız program.',
+    related: ['kuran', 'kuranAdab', 'hatim', 'sureler'],
+  },
+  {
+    slug: 'nebinin-izinde', name: 'Nebinin İzinde', day: 'Çarşamba', start: '2027-01-13', icon: 'moon',
+    hosts: ['abdulhalik-kartal', 'muhammed-emin-akdemir'],
+    description: 'Peygamber Efendimiz\'in (s.a.v.) örnek hayatını ve sünnetini adım adım takip ettiğimiz siyer programı.',
+    related: ['siyer', 'ahlak', 'dualar', 'zikir'],
+  },
 ];
 
 // ============================================================

@@ -1,4 +1,5 @@
 // İç bağlantı haritası: ilgili sayfa blokları, makale içi otomatik bağlantılar ve benzer makaleler.
+import { programs } from './config.mjs';
 
 export const P = {
   namaz: ['/ibadet/namaz-nasil-kilinir/', 'Namaz nasıl kılınır?'],
@@ -49,6 +50,9 @@ export const P = {
   rahman: ['/kuran/rahman-suresi/', 'Rahmân Suresi'],
   fatiha: ['/kuran/fatiha-suresi/', 'Fâtiha Suresi'],
   bakara: ['/kuran/bakara-suresi/', 'Bakara Suresi'],
+  programlar: ['/programlar/', 'Programlarımız'],
+  hocalar: ['/hocalar/', 'Hocalarımız'],
+  yayinlar: ['/yayinlar/', 'Yayınlarımız'],
 };
 
 // Her sayfanın altında gösterilecek ilgili bağlantılar
@@ -105,9 +109,12 @@ const extra = {
   '/siyer/': ['hicri', 'ahlak', 'kandil', 'iman'],
   '/ahlak-ve-manevi-hayat/': ['dualar', 'zikir', 'siyer', 'sss'],
   '/dini-gunler/': ['takvim', 'imsakiye', 'fitre', 'hac'],
-  '/yayinlar/': ['namaz', 'kuran', 'dualar', 'sss'],
-  '/canli-yayin/': ['vakit', 'takvim', 'kuran', 'dualar'],
-  '/programlar/': ['namaz', 'kuran', 'siyer', 'sss'],
+  '/yayinlar/': ['programlar', 'hocalar', 'namaz', 'kuran', 'sss'],
+  '/canli-yayin/': ['programlar', 'hocalar', 'yayinlar', 'vakit', 'takvim'],
+  '/programlar/': ['hocalar', 'yayinlar', 'kuran', 'siyer', 'sss'],
+  '/hocalar/': ['programlar', 'yayinlar', 'sss', 'kuran'],
+  '/ekip/': ['hocalar', 'programlar', 'sss'],
+  ...Object.fromEntries(programs.map((p) => [`/programlar/${p.slug}/`, [...(p.related || []), 'hocalar']])),
 };
 
 const byUrl = { ...extra };
@@ -117,7 +124,7 @@ export function relatedLinks(url) {
   let keys = byUrl[url];
   if (!keys && url.startsWith('/kuran/') && url !== '/kuran/') keys = ['hatim', 'kuranAdab', 'yasin', 'mulk', 'kehf', 'rahman', 'bakara'];
   if (!keys && url.startsWith('/namaz-vakitleri/') && url !== '/namaz-vakitleri/') keys = ['kible', 'imsakiye', 'namaz', 'abdest', 'namazDua'];
-  if (!keys && url.startsWith('/yayinlar/') && url !== '/yayinlar/') keys = ['kuran', 'namaz', 'dualar', 'sss'];
+  if (!keys && url.startsWith('/yayinlar/') && url !== '/yayinlar/') keys = ['programlar', 'hocalar', 'kuran', 'namaz', 'sss'];
   return (keys || []).map((k) => P[k]).filter(([u]) => u !== url);
 }
 

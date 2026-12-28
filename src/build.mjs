@@ -10,6 +10,7 @@ import { buildKuran, buildBilgi, kuranData } from './extra-kuran.mjs';
 import { buildIller, ilUrl } from './extra-iller.mjs';
 import { relatedLinks, autoLink, similar, sssExtra, P } from './links.mjs';
 import { loadVideos } from './youtube.mjs';
+import { buildProgramlar, matchProgram, homeSection, programGrid } from './programlar.mjs';
 import { seoMakaleler } from './data/articles-seo.mjs';
 import { sss } from './data/sss.mjs';
 import { ibadet } from './data/articles-ibadet.mjs';
@@ -94,7 +95,7 @@ const tools = [
 ];
 const nav = [
   ['/', 'Anasayfa'],
-  { label: 'Yayınlar', items: [['/yayinlar/', 'Tüm Yayınlar'], ['/canli-yayin/', 'Canlı Yayın ve Akış'], ['/programlar/', 'Programlar']] },
+  { label: 'Yayınlar', items: [['/yayinlar/', 'Tüm Yayınlar'], ['/programlar/', 'Programlarımız'], ['/hocalar/', 'Hocalarımız'], ['/canli-yayin/', 'Canlı Yayın ve Akış']] },
   ['/makaleler/', 'Makaleler'],
   { label: 'Kur\'an ve Dua', items: [['/kuran/', 'Kur\'an-ı Kerim (114 Sure)'], ['/kisa-sureler/', 'Namaz Sureleri'], ['/dualar/', 'Dualar'], ['/esmaul-husna/', 'Esmaül Hüsna']] },
   { label: 'Öğren', items: [['/soru-cevap/', 'Soru-Cevap'], ['/sozluk/', 'İslami Terimler Sözlüğü'], ['/soru-sor/', 'Soru Sor']] },
@@ -197,6 +198,8 @@ function footer() {
     <div><h2>Kategoriler</h2><ul>${categories.map((c) => `<li><a href="/${c.slug}/">${esc(c.name)}</a></li>`).join('')}</ul></div>
     <div><h2>Keşfet</h2><ul>
       <li><a href="/yayinlar/">Yayınlarımız</a></li>
+      <li><a href="/programlar/">Programlarımız</a></li>
+      <li><a href="/hocalar/">Hocalarımız</a></li>
       <li><a href="/canli-yayin/">Canlı Yayın</a></li>
       <li><a href="/makaleler/">Tüm Makaleler</a></li>
       <li><a href="/kuran/">Kur'an-ı Kerim</a></li>
@@ -393,7 +396,8 @@ const sortedVideos = (await loadVideos(youtubeChannelId, videos))
     let slug = v.slug || slugify(v.title.replace(/İ/g, 'i')).slice(0, 80).replace(/-$/, '') || v.id.toLowerCase();
     if (usedSlugs.has(slug)) slug += '-' + v.id.toLowerCase().replace(/[^a-z0-9]/g, '');
     usedSlugs.add(slug);
-    return { ...v, slug };
+    const pr = matchProgram(v);
+    return pr ? { ...v, slug, program: pr.slug, category: pr.name } : { ...v, slug };
   });
 const videoCard = (v, big = false) => `
 <article class="vcard${big ? ' vcard-big' : ''}">
@@ -488,6 +492,8 @@ const today = new Date().toISOString().slice(0, 10);
   </div>
 </section>
 
+${homeSection()}
+
 <section class="wrap upcoming" aria-labelledby="yakin-baslik">
   <div class="section-head"><h2 id="yakin-baslik" class="section-title">Yaklaşan Dini Günler</h2><a href="/dini-gunler-takvimi/">Tüm takvim →</a></div>
   <ol class="upcoming-list" id="upcoming" data-limit="4"><li class="muted">Takvim yükleniyor…</li></ol>
@@ -570,7 +576,7 @@ const today = new Date().toISOString().slice(0, 10);
           isPartOf: { '@id': abs('/#website') },
         },
       ],
-      scripts: ['prayer.js', 'home.js', 'takvim.js', ...(sortedVideos.length ? ['yt.js'] : [])],
+      scripts: ['prayer.js', 'home.js', 'takvim.js', 'programlar.js', ...(sortedVideos.length ? ['yt.js'] : [])],
     })
   );
   addPage('/', today, 1.0, 'daily');
@@ -609,6 +615,10 @@ const today = new Date().toISOString().slice(0, 10);
   </div>
 </div>
 ${listing}
+<section class="wrap section p-tight" aria-labelledby="yayin-prog">
+  <div class="section-head"><h2 id="yayin-prog" class="section-title">Programlarımız</h2><a href="/programlar/">Yayın takvimi →</a></div>
+  ${programGrid()}
+</section>
 <section class="wrap section" aria-labelledby="studyo">
   <div class="split">
     ${studioFig('studio-masa.jpg', `${site.name} stüdyosunda sunucu masası ve mikrofon`, 'Sunucu masası')}
@@ -635,7 +645,7 @@ ${listing}
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Yayınlarımız', url: abs('/yayinlar/'), description: desc },
         ...sortedVideos.map(videoLd),
       ],
-      scripts: sortedVideos.length ? ['yt.js'] : [],
+      scripts: ['programlar.js', ...(sortedVideos.length ? ['yt.js'] : [])],
     })
   );
   addPage('/yayinlar/', first?.date || today, 0.9, 'weekly');
@@ -1367,7 +1377,7 @@ simplePage({
 
 // ---- Ek modüller (Kur'an, soru-cevap, sözlük, araçlar, canlı yayın, programlar, formlar, ekip)
 const extraCtx = { layout, write, addPage, esc, abs, slugify, stripTags, breadcrumbHtml, breadcrumbLd, faqHtml, faqLd, icon, studioFig, videoCard, videoLd, sortedVideos, fmtDate, today, articles, site };
-const extraSearch = [...buildKuran(extraCtx), ...buildBilgi(extraCtx), ...buildExtra(extraCtx), ...buildIller(extraCtx)];
+const extraSearch = [...buildKuran(extraCtx), ...buildBilgi(extraCtx), ...buildExtra(extraCtx), ...buildProgramlar(extraCtx), ...buildIller(extraCtx)];
 
 // ---- 404
 write(
