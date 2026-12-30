@@ -14,6 +14,7 @@ import { mergeArticles, analyticsHtml, analyticsOn, analyticsName, newsletterFor
 import { buildRamazan, imsakiyeUrl, ramazan } from './ramazan.mjs';
 import { buildProgramlar, matchProgram, homeSection, programGrid } from './programlar.mjs';
 import { seoMakaleler } from './data/articles-seo.mjs';
+import { gunlukMakaleler } from './data/articles-gunluk.mjs';
 import { sss } from './data/sss.mjs';
 import { ibadet } from './data/articles-ibadet.mjs';
 import { diger } from './data/articles-diger.mjs';
@@ -58,7 +59,9 @@ const copyDir = (from, to) => {
 };
 
 // ------------------------------------------------------------------ veri hazırlığı
-const articles = mergeArticles([...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler])
+const bugun = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const articles = mergeArticles([...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler, ...gunlukMakaleler])
+  .filter((a) => !a.date || a.date <= bugun)
   .map((a) => {
     const text = stripTags(a.body);
     const toc = [];
@@ -734,6 +737,7 @@ for (const a of articles) {
       <p class="meta">
         <span>Yayın: <time datetime="${a.date}" itemprop="datePublished">${fmtDate(a.date)}</time></span>
         ${a.updated !== a.date ? `<span>Güncelleme: <time datetime="${a.updated}" itemprop="dateModified">${fmtDate(a.updated)}</time></span>` : ''}
+        ${a.author ? `<span>Yazan: ${esc(a.author)}</span>` : ''}
         <span>${a.minutes} dk okuma</span>
       </p>
     </header>
@@ -782,7 +786,7 @@ for (const a of articles) {
           keywords: a.keywords.join(', '),
           articleSection: a.cat.name,
           mainEntityOfPage: { '@type': 'WebPage', '@id': abs(a.url) },
-          author: { '@type': 'Organization', name: site.name, url: abs('/') },
+          author: a.author ? { '@type': 'Person', name: a.author } : { '@type': 'Organization', name: site.name, url: abs('/') },
           publisher: { '@id': abs('/#org') },
         },
         ...(a.faq?.length ? [faqLd(a.faq)] : []),
@@ -1557,7 +1561,7 @@ if (adminApi) {
   const yt = new Map(readSnapshot().map((v) => [v.id, v]));
   for (const v of loadedVideos) if (!manual.has(v.id)) yt.set(v.id, v);
   write('yonetim/meta.json', JSON.stringify({
-    base: [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler].map(({ body, ...a }) => a),
+    base: [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler, ...gunlukMakaleler].map(({ body, ...a }) => a),
     categories: categories.map((c) => ({ slug: c.slug, name: c.name })),
     youtube: [...yt.values()].map(({ id, title, date, chapters }) => ({ id, title, date, ...(chapters ? { chapters } : {}) })),
   }));

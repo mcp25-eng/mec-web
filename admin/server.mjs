@@ -25,6 +25,7 @@ const base = [
   (await import('../src/data/articles-ek.mjs')).ek,
   (await import('../src/data/articles-yeni.mjs')).yeni,
   (await import('../src/data/articles-seo.mjs')).seoMakaleler,
+  (await import('../src/data/articles-gunluk.mjs')).gunlukMakaleler,
 ].flat();
 
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));

@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # Günlük içerik (bugünün ayeti, hicri tarih vb.) için her gün yeniden üret
-    - cron: '15 0 * * *'
+    # Türkiye saatiyle gece yarısından sonra: günlük ayet, hicri tarih ve o günün makalesi
+    - cron: '15 21 * * *'
 
 permissions:
   contents: read

@@ -10,6 +10,7 @@ import { diger } from '../src/data/articles-diger.mjs';
 import { ek } from '../src/data/articles-ek.mjs';
 import { yeni } from '../src/data/articles-yeni.mjs';
 import { seoMakaleler } from '../src/data/articles-seo.mjs';
+import { gunlukMakaleler } from '../src/data/articles-gunluk.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src', 'static', 'img', 'og');
@@ -41,7 +42,9 @@ const card = (title, category) => `<!DOCTYPE html><html><head><meta charset="utf
   </div>
 </body></html>`;
 
-const articles = [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler];
+const onlyNew = process.argv.includes('--yeni');
+const articles = [...ibadet, ...diger, ...ek, ...yeni, ...seoMakaleler, ...gunlukMakaleler]
+  .filter((a) => !onlyNew || !fs.existsSync(path.join(outDir, `${a.slug}.jpg`)));
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: 'new' });
 const page = await browser.newPage();
 await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
